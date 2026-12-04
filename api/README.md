@@ -46,7 +46,7 @@ Base URL `http://localhost:4000/api/v1`. Errors use the contract format `{ "erro
 | 3 | `POST /auth/phone-code` | sign-up | `{ phone }` (`0977123456` or `+260…`) | `202 { phone, simulated: true, next_step: "verify_phone" }` |
 | 4 | `POST /auth/verify-phone` | sign-up | `{ phone, code }` | `200 { phone, next_step: "business" }` |
 | 5 | `POST /auth/business` | sign-up | `{ tpin }` | `200 { tpin, name, registered_as, compliant, role_matches, simulated }` ("… is this you?") |
-| 6 | `POST /auth/business/confirm` | sign-up | `{ tpin }` | `200 { business, next_step: "pin" }` |
+| 6 | `POST /auth/business/confirm` | sign-up | `{ tpin }` | `200 { business, next_step: "pin" }` · `409 BUSINESS_ALREADY_REGISTERED` if the business already has an account |
 | 7 | `POST /auth/pin` | sign-up | `{ pin }` (4 digits, not 1234/0000…) | `201` session (below) |
 | | `POST /auth/login` | none | `{ identifier (email or phone), pin }` | `200` session |
 | | `POST /auth/refresh` | none | `{ refresh_token }` | `200` new session; the old refresh token stops working |
@@ -55,11 +55,13 @@ Base URL `http://localhost:4000/api/v1`. Errors use the contract format `{ "erro
 
 A **session** is `{ access_token, token_type: "Bearer", expires_in: 900, refresh_token, user, business }`. Send `Authorization: Bearer <access_token>` on protected routes, and `Authorization: Bearer <signup_token>` on sign-up steps 3–7.
 
+**One business, one self sign-up.** A TPIN is printed on every invoice, so knowing one is not enough to join a business. Step 6 is refused with `409 BUSINESS_ALREADY_REGISTERED` when another account already holds the business: one that is active or suspended, one the Zamtel-Admin added (`POST /admin/users`), or a sign-up still in progress (attached less than 30 minutes ago). A sign-up abandoned for longer is detached, so it can't come back as a second owner. More people for a business are added by the Zamtel-Admin.
+
 Seeded admins (`zamtel.admin@smart-factor.test`, `zra.admin@smart-factor.test`) use steps 1, 2 and 7 only. `next_step` tells the app which screen to show.
 
 **Codes in development:** without `SMTP_URL` and `AT_API_KEY`, codes are printed to the API console. With `AUTH_DEV_CODES=true` they are also returned as `dev_code`, so screens can be tested without email or SMS (refused when `NODE_ENV=production`).
 
-Main errors: `CODE_INVALID` (with `attempts_left`), `CODE_EXPIRED`, `TOO_MANY_ATTEMPTS` (429), `SIGNUP_STEP_OUT_OF_ORDER` (with `next_step`), `SIGNUP_EXPIRED`, `ACCOUNT_EXISTS`, `PHONE_IN_USE`, `ROLE_MISMATCH`, `TAXPAYER_NOT_FOUND`, `PIN_INVALID`, `ACCOUNT_LOCKED` (5 wrong PINs, 15 minutes), `ACCOUNT_SUSPENDED`, `VSDC_UNAVAILABLE`.
+Main errors: `CODE_INVALID` (with `attempts_left`), `CODE_EXPIRED`, `TOO_MANY_ATTEMPTS` (429), `SIGNUP_STEP_OUT_OF_ORDER` (with `next_step`), `SIGNUP_EXPIRED`, `ACCOUNT_EXISTS`, `PHONE_IN_USE`, `ROLE_MISMATCH`, `TAXPAYER_NOT_FOUND`, `BUSINESS_ALREADY_REGISTERED`, `PIN_INVALID`, `ACCOUNT_LOCKED` (5 wrong PINs, 15 minutes), `ACCOUNT_SUSPENDED`, `VSDC_UNAVAILABLE`.
 
 ## Slice 2: invoices
 

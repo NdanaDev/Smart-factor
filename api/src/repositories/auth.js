@@ -51,18 +51,41 @@ export function createAuthRepository({ db }) {
     findBusinessByTpin: (tpin) =>
       one('SELECT id, tpin, name, tpin_status, compliance_status FROM businesses WHERE tpin = $1', [tpin]),
 
-    /** Creates the business if it isn't there yet; returns the row either way. */
-    upsertBusiness: async ({ tpin, name, tpinStatus, complianceStatus }) => {
-      await db.query(
-        `INSERT INTO businesses (tpin, name, tpin_status, compliance_status) VALUES ($1, $2, $3, $4)
-         ON CONFLICT (tpin) DO NOTHING`,
-        [tpin, name, tpinStatus, complianceStatus],
-      );
-      return one('SELECT id, tpin, name, tpin_status, compliance_status FROM businesses WHERE tpin = $1', [tpin]);
-    },
-
-    attachBusiness: (userId, businessId) =>
-      db.query('UPDATE users SET business_id = $2 WHERE id = $1', [userId, businessId]),
+    /**
+     * Self sign-up's TPIN step: creates the business if it isn't there yet and attaches the user,
+     * unless someone already holds it. Another user attached to it holds it when they are active or
+     * suspended, were added by the Zamtel-Admin (account_created), or are mid sign-up (attached less
+     * than `signupWindowSeconds` ago). Anyone else attached is an abandoned sign-up and is detached,
+     * so they can't come back later as a second owner. The business row is locked, so two people
+     * racing for one TPIN can't both get it.
+     * @returns { business, held }
+     */
+    claimBusiness: ({ userId, tpin, name, tpinStatus, complianceStatus, signupWindowSeconds }) =>
+      db.withTransaction(async (client) => {
+        await client.query(
+          `INSERT INTO businesses (tpin, name, tpin_status, compliance_status) VALUES ($1, $2, $3, $4)
+           ON CONFLICT (tpin) DO NOTHING`,
+          [tpin, name, tpinStatus, complianceStatus],
+        );
+        const { rows: [business] } = await client.query(
+          'SELECT id, tpin, name, tpin_status, compliance_status FROM businesses WHERE tpin = $1 FOR UPDATE', [tpin]);
+        const { rows: others } = await client.query(
+          `SELECT u.id,
+                  u.status <> 'pending'
+                  OR u.updated_at > now() - make_interval(secs => $3)
+                  OR EXISTS (SELECT 1 FROM audit_events e
+                              WHERE e.event_type = 'account_created' AND e.payload ->> 'user_id' = u.id::text) AS holds
+             FROM users u
+            WHERE u.business_id = $1 AND u.id <> $2`,
+          [business.id, userId, signupWindowSeconds],
+        );
+        if (others.some((o) => o.holds)) return { business, held: true };
+        if (others.length) {
+          await client.query('UPDATE users SET business_id = NULL WHERE id = ANY($1::uuid[])', [others.map((o) => o.id)]);
+        }
+        await client.query('UPDATE users SET business_id = $2 WHERE id = $1', [userId, business.id]);
+        return { business, held: false };
+      }),
 
     activateWithPin: (id, pinHash) =>
       db.query("UPDATE users SET pin_hash = $2, status = 'active', failed_pin_attempts = 0, locked_until = NULL WHERE id = $1", [id, pinHash]),
