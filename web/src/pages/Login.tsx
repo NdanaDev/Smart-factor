@@ -16,6 +16,9 @@ function message(e: unknown): string {
   if (e.code === 'ACCOUNT_LOCKED' && typeof d.locked_until === 'string') return `${e.message} (until ${when(d.locked_until)}).`;
   if (e.code === 'CODE_INVALID' && typeof d.attempts_left === 'number') return `${e.message}. ${d.attempts_left} tries left.`;
   if (e.code === 'ACCOUNT_EXISTS') return 'This account already has a PIN. Sign in with it instead.';
+  if (e.code === 'ADMIN_NOT_FOUND') {
+    return 'There is no admin account with this email. Ask a Zamtel-Admin or ZRA-Admin of your institution to add you under Accounts → Add. Suppliers and buyers use the Smart-Factor app.';
+  }
   return e.message;
 }
 

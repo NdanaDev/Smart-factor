@@ -159,7 +159,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await adopt(session);
       },
       async startPinSetup(email) {
-        return rawRequest<PinSetupStart>('/auth/email-code', { method: 'POST', body: { email: email.trim() } });
+        // admin: true: only an existing admin account gets a code; any other email is refused
+        // (404 ADMIN_NOT_FOUND) instead of quietly starting a supplier sign-up.
+        return rawRequest<PinSetupStart>('/auth/email-code', { method: 'POST', body: { email: email.trim(), admin: true } });
       },
       async verifyPinSetup(email, code) {
         const res = await rawRequest<{ signup_token: string; role: string; next_step: string }>('/auth/verify-email', {
