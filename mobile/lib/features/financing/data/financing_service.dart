@@ -19,11 +19,21 @@ abstract class FinancingService {
   Future<Financing> financing(String id);
 
   Future<Wallets> wallets();
+
+  /// The VAT wallet, what is on its way, what is still to pay and by when (`GET /insights`).
+  Future<VatSummary> vatSummary();
+
+  /// Pays [amount] (e.g. "16000.00") of VAT from the VAT wallet to ZRA (SIMULATION).
+  /// [key] makes it safe to retry: the same key never pays twice.
+  Future<VatPayment> payVat(String amount, {required String key});
+
+  /// Recent VAT payments, newest first.
+  Future<List<VatPayment>> vatPayments();
 }
 
 /// A refusal or failure, with a message that is safe to show to the user.
 class FinancingException implements Exception {
-  FinancingException(this.message, {this.code, this.reasons = const []});
+  FinancingException(this.message, {this.code, this.reasons = const [], this.available});
 
   final String message;
 
@@ -32,6 +42,9 @@ class FinancingException implements Exception {
 
   /// For `NOT_ELIGIBLE`: every reason that applies (e.g. `NOT_COMMITTED`, `CREDIT_NOTE_ISSUED`).
   final List<String> reasons;
+
+  /// For `INSUFFICIENT_VAT_BALANCE`: what the VAT wallet can still pay.
+  final String? available;
 
   @override
   String toString() => message;

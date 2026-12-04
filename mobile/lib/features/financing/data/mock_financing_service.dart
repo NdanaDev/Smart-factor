@@ -11,6 +11,8 @@ class MockFinancingService implements FinancingService {
   MockFinancingService();
 
   Financing? _financing;
+  final List<VatPayment> _vatPayments = [];
+  final Map<String, VatPayment> _vatByKey = {};
 
   static const _quote = FinancingQuote(
     markId: 'ZRA-MK-000123',
@@ -104,4 +106,35 @@ class MockFinancingService implements FinancingService {
       ),
     );
   }
+
+  /// The worked example's K16,000 VAT set-aside, due by the 18th of the next month.
+  @override
+  Future<VatSummary> vatSummary() async {
+    final open = _financing != null;
+    final paid = _vatPayments.any((p) => p.amount == '16000.00');
+    return VatSummary(
+      walletBalance: open && !paid ? '16000.00' : '0.00',
+      onItsWay: '0.00',
+      toPay: open && !paid ? '16000.00' : '0.00',
+      dueBy: open && !paid ? '2027-01-18' : null,
+    );
+  }
+
+  /// SIMULATION: only the whole K16,000 can be paid here; the same key returns the same payment.
+  @override
+  Future<VatPayment> payVat(String amount, {required String key}) async {
+    final existing = _vatByKey[key];
+    if (existing != null) return existing;
+    final summary = await vatSummary();
+    if (amount != summary.toPay || summary.nothingToPay) {
+      throw FinancingException('Your VAT wallet has ${summary.walletBalance} available',
+          code: 'INSUFFICIENT_VAT_BALANCE', available: summary.walletBalance);
+    }
+    final payment = VatPayment(id: 'mock-vat-${_vatPayments.length + 1}', amount: amount, status: 'completed', reference: 'ZMT-VAT001');
+    _vatPayments.insert(0, payment);
+    return _vatByKey[key] = payment;
+  }
+
+  @override
+  Future<List<VatPayment>> vatPayments() async => List.unmodifiable(_vatPayments);
 }

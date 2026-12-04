@@ -51,13 +51,29 @@ class HttpFinancingService implements FinancingService {
   @override
   Future<Wallets> wallets() => _call(() async => Wallets.fromApi(await _client.get('/wallets', bearer: await _token())));
 
+  @override
+  Future<VatSummary> vatSummary() => _call(() async {
+        final insights = await _client.get('/insights', bearer: await _token());
+        return VatSummary.fromApi(insights['vat'] as Map<String, dynamic>);
+      });
+
+  @override
+  Future<VatPayment> payVat(String amount, {required String key}) => _call(() async => VatPayment.fromApi(
+      await _client.post('/vat/payments', bearer: await _token(), body: {'amount': amount}, headers: {'Idempotency-Key': key})));
+
+  @override
+  Future<List<VatPayment>> vatPayments() => _call(() async {
+        final page = await _client.get('/vat/payments', bearer: await _token());
+        return (page['items'] as List).cast<Map<String, dynamic>>().map(VatPayment.fromApi).toList();
+      });
+
   /// API errors already carry a plain-language message; screens show it as is.
   Future<T> _call<T>(Future<T> Function() request) async {
     try {
       return await request();
     } on ApiException catch (e) {
       final reasons = (e.details?['reasons'] as List?)?.cast<String>() ?? const <String>[];
-      throw FinancingException(e.message, code: e.code, reasons: reasons);
+      throw FinancingException(e.message, code: e.code, reasons: reasons, available: e.details?['available'] as String?);
     }
   }
 }

@@ -5,6 +5,7 @@ import '../../../core/widgets/app_banner.dart';
 import '../../buyer/data/buyer_invoice.dart' show formatKwacha;
 import '../data/financing_models.dart';
 import '../data/financing_service.dart';
+import 'vat_payment_screen.dart';
 
 /// The supplier's two Zamtel Money wallets, kept visibly separate
 /// (docs/ui-mockup.html, "Wallets"): operating (teal) and restricted VAT (slate + lock).
@@ -51,6 +52,17 @@ class _WalletsTabState extends State<WalletsTab> {
               const SizedBox(height: 20),
               WalletCard.vat(w.vat),
               const SizedBox(height: 8),
+              if (w.vat.isOpen) ...[
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.account_balance_outlined, size: 18),
+                  label: const Text('Pay VAT from this wallet'),
+                  onPressed: () async {
+                    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => VatPaymentScreen(service: widget.service)));
+                    if (mounted) await _refresh();
+                  },
+                ),
+                const SizedBox(height: 8),
+              ],
               AppBanner.text(
                 'VAT allocation is not VAT owed. This is the VAT charged on your financed invoices; '
                 'what you owe ZRA is worked out in your VAT return, after input VAT and adjustments.',
