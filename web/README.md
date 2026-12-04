@@ -57,6 +57,10 @@ Rules the screens follow:
 - **Every admin action needs a reason**, which the API keeps in the audit log.
 - Resolving a flag records the review only. Unfreezing an invoice and releasing a payout have their own screens.
 
+## Usability testing
+
+See [`usability/README.md`](usability/README.md): automated checks, a demo seed script, and the task script for moderated sessions.
+
 ## Layout
 
 ```
