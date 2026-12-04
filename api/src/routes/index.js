@@ -91,6 +91,7 @@ export function buildServices({ db, config, fetch = globalThis.fetch, overrides 
   const financing = createFinancingService({
     db, repo: financingRepo, audit, flags: createFlags({ audit }), buyer, zraAdmin, vsdc,
     lender, zamtel, callbackSecret: config.zamtelCallbackSecret, onOtherPayout: wallets.onVatPayout,
+    paymentPendingMinutes: config.paymentPendingMinutes,
   });
   // Scheduled jobs share the same clients (docs/backend-design.md §5); server.js schedules them.
   const jobRepo = createJobRepository({ db });

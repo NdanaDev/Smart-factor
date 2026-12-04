@@ -89,6 +89,18 @@ Invoice states: a confirmation or a question leaves the invoice `verified`; a di
 
 **For Module 3:** `services.buyer.canFinance(markId)` returns `{ allowed, reason }` (`INVOICE_NOT_VERIFIED`, `NOT_CONFIRMED`, `NOT_COMMITTED`, or `INVOICE_<STATUS>` when already financed and so on). Call it from the quote instead of re-checking Module 2's rules.
 
+## Buyer payment
+
+| Method and path | Roles | Body | Success |
+| --- | --- | --- | --- |
+| `POST /invoices/{mark_id}/payment` | buyer (the invoice's) | `{ payer_wallet }` + `Idempotency-Key` | `202 { status, collection_id, reference, amount, simulated }`: Zamtel collects what is still owed into escrow; its callback starts settlement |
+
+Errors: `400 IDEMPOTENCY_KEY_REQUIRED` · `403 NOT_INVOICE_BUYER` · `409 NOT_PAYABLE` · `409 ALREADY_PAID` · `409 PAYMENT_IN_PROGRESS` (`details: { reference, started_at }`) · `409 IDEMPOTENCY_CONFLICT` · `503 ZAMTEL_UNAVAILABLE`.
+
+**One payment at a time** (`payment_requests`, migration 010). While a payment is being collected, a new one with a different `Idempotency-Key` gets `409 PAYMENT_IN_PROGRESS`, so a second tap can't charge the buyer twice. The same key is a replay and returns the same `reference`. If Zamtel refuses, nothing was taken and the buyer can try again at once. A payment Zamtel hasn't confirmed within `PAYMENT_PENDING_MINUTES` (10) stops blocking.
+
+**Money Zamtel took that can't be applied** (`unmatched_collections`, 010). This covers a collection for a Mark ID with no financing, one that would pay more than is owed, or one from a payer who isn't the buyer. The callback is answered `200` so Zamtel stops retrying. The payment is recorded, a `collection_unmatched` audit event is written, and an `UNMATCHED_PAYMENT` flag goes to the Zamtel-Admin. Returning the money is a person's decision.
+
 ## ZRA-Admin: TPINs and compliance
 
 | Method and path | Roles | Body / query | Success |
@@ -197,6 +209,7 @@ Flags start a review; they are never proof of fraud. They are raised by the syst
 | `WALLET_CHANGED_BEFORE_SETTLEMENT` (FR-I-008) | A payout wallet changed close to a settlement | zamtel_admin | `services/wallets.js` |
 | `LENDER_TERMS_MISMATCH` | The lender's figures don't match the rules engine's | zamtel_admin | `services/financing.js` |
 | `RECONCILIATION_MISMATCH` (FR-M-001) | Every payout leg is completed and the buyer paid in full, but `reconcile()` on the stored records doesn't balance. The financing is **not** settled: it stays `settlement_processing`. `details.mismatches` lists each failed check with expected and actual amounts | zamtel_admin | `services/financing.js` |
+| `UNMATCHED_PAYMENT` (FR-M-002) | Zamtel collected money the platform can't apply. `details.reason` is `NOT_FINANCED`, `OVERPAYMENT` or `NOT_INVOICE_BUYER`, with the amount, Zamtel's reference, the payer and (for a known invoice) what was still owed. See "Buyer payment" | zamtel_admin | `services/financing.js` |
 | `PAYOUT_FAILED`, `DAY_ONE_PAYOUT_FAILED`, `BUYER_PAYMENT_OVERDUE`, `AUDIT_CHAIN_BROKEN` | See "Scheduled jobs" | zamtel_admin / zra_admin | `jobs/` |
 
 A flag never rejects or blocks anything by itself (FR-I-010); the one exception is that a settlement whose records don't reconcile is never marked settled (the money has already moved; only the state waits). Otherwise the invoice stays verified and the supplier is not told. While a flag on an invoice is open it is sent to the lender in `platform_checks.fraud_flags`, so a financing request is referred until someone reviews it. Each `UNUSUAL_VALUE` flag's `details` say why (`rule`, the invoice total, the baseline average and largest, how many invoices, the multiplier or limit, and a `because` sentence).

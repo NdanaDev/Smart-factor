@@ -73,7 +73,7 @@ const quoteOf = (f) => ({
   term_days: days(f.requested_on, f.due_date),
 });
 
-export function createFinancingService({ db, repo, audit, flags, buyer, zraAdmin, vsdc, lender, zamtel, callbackSecret, terms = DEFAULT_TERMS, onOtherPayout = async () => null }) {
+export function createFinancingService({ db, repo, audit, flags, buyer, zraAdmin, vsdc, lender, zamtel, callbackSecret, terms = DEFAULT_TERMS, onOtherPayout = async () => null, paymentPendingMinutes = 10 }) {
   // ------------------------------------------------------------ eligibility
 
   async function eligibility(runner, user, markId, lock = false) {
@@ -268,19 +268,45 @@ export function createFinancingService({ db, repo, audit, flags, buyer, zraAdmin
 
   // ------------------------------------------------- buyer payment
 
+  /**
+   * Zamtel took money the platform can't apply (FR-M-002): no financing for the Mark ID, more than
+   * is owed, or a payer who isn't the buyer. Refusing the callback would leave it in escrow with no
+   * record, so it is kept in unmatched_collections (010) and flagged for the Zamtel-Admin, and the
+   * callback is answered 200 so Zamtel stops retrying. Returning the money is a person's decision.
+   */
+  async function unmatched(client, event, reason, f) {
+    const id = await repo.insertUnmatched(client, {
+      providerRef: event.provider_ref, markId: event.mark_id ?? null, financingId: f?.id ?? null,
+      payerTpin: event.payer_tpin ?? null, amountNgwee: toNgwee(event.amount).toString(), reason, event,
+      receivedAt: event.occurred_at ?? new Date().toISOString(),
+    });
+    if (!id) return { duplicate: true, legs: [] };
+    await repo.paymentReceived(client, null, event.provider_ref);   // the request it came from, if any, is done
+    const details = {
+      reason, amount: event.amount, provider_ref: event.provider_ref, mark_id: event.mark_id ?? null,
+      payer_tpin: event.payer_tpin ?? null, unmatched_collection_id: id, simulated: true,
+      ...(f && { owed: toKwacha(BigInt(f.payable_ngwee) - BigInt(f.collected_ngwee)) }),
+    };
+    await audit.write(client, { event_type: 'collection_unmatched', mark_id: f?.mark_id ?? null, actor: 'system', payload: details });
+    await flags.raise(client, {
+      rule_code: 'UNMATCHED_PAYMENT', assigned_role: 'zamtel_admin', mark_id: f?.mark_id ?? null,
+      invoice_id: f?.invoice_id ?? null, financing_id: f?.id ?? null, details,
+    });
+    return { duplicate: false, legs: [], unmatched: true };
+  }
+
   async function onCollection(event) {
     const result = await db.withTransaction(async (client) => {
       const f = await repo.liveFinancingByMarkId(client, normalizeMarkId(event.mark_id ?? ''), true);
-      if (!f) throw new ApiError(422, 'NOT_FINANCED', `No financing to pay for ${event.mark_id}`);
+      if (!f) return unmatched(client, event, 'NOT_FINANCED', null);
       const amount = toNgwee(event.amount);
       // A repeat first: the database's overpayment check runs before it sees the duplicate,
       // so a replayed full payment would otherwise be refused instead of acknowledged.
       // The financing row is locked, so two copies of one callback can't both get past here.
       if (await repo.collectionRecorded(client, event.provider_ref)) return { duplicate: true, legs: [] };
       // After an adjustment the buyer owes less than the invoice total, which is all the database checks.
-      if (BigInt(f.collected_ngwee) + amount > BigInt(f.payable_ngwee)) {
-        throw new ApiError(409, 'OVERPAYMENT', 'This payment is more than the invoice still owes');
-      }
+      if (BigInt(f.collected_ngwee) + amount > BigInt(f.payable_ngwee)) return unmatched(client, event, 'OVERPAYMENT', f);
+      if (event.payer_tpin !== f.buyer_tpin) return unmatched(client, event, 'NOT_INVOICE_BUYER', f);
 
       let collectionId;
       try {
@@ -294,6 +320,7 @@ export function createFinancingService({ db, repo, audit, flags, buyer, zraAdmin
         throw err;
       }
       if (!collectionId) return { duplicate: true, legs: [] };
+      await repo.paymentReceived(client, f.id, event.provider_ref);
 
       const escrow = await repo.platformWallet(client, 'zamtel_collection');
       await repo.insertLedger(client, {
@@ -564,16 +591,44 @@ export function createFinancingService({ db, repo, audit, flags, buyer, zraAdmin
       const tpin = user.businessId && (await repo.businessTpin(user.businessId));
       if (tpin !== f.buyer_tpin) throw new ApiError(403, 'NOT_INVOICE_BUYER', 'Only the buyer named on this invoice can pay it');
       if (!PAYABLE.includes(f.state)) throw new ApiError(409, 'NOT_PAYABLE', `This invoice can't be paid now (${f.state})`);
-      const owed = BigInt(f.payable_ngwee) - BigInt(f.collected_ngwee);
-      if (owed <= 0n) throw new ApiError(409, 'ALREADY_PAID', 'This invoice is already paid in full');
+
+      // One payment at a time (FR-G-008): a second tap with a new Idempotency-Key while Zamtel is
+      // still collecting the first would otherwise take the money twice. The same key is a replay.
+      const request = await db.withTransaction(async (client) => {
+        const locked = await repo.financing(client, f.id, true);
+        const same = await repo.paymentRequestByKey(client, idempotencyKey);
+        if (same && same.financing_id !== f.id) {
+          throw new ApiError(409, 'IDEMPOTENCY_CONFLICT', 'This Idempotency-Key was already used for another payment');
+        }
+        if (same?.status === 'pending') return same;
+        const owed = BigInt(locked.payable_ngwee) - BigInt(locked.collected_ngwee);
+        if (owed <= 0n) throw new ApiError(409, 'ALREADY_PAID', 'This invoice is already paid in full');
+        if (same) throw new ApiError(409, 'IDEMPOTENCY_CONFLICT', `This Idempotency-Key was already used (${same.status}). Use a new one`);
+
+        const pending = await repo.pendingPaymentRequest(client, f.id);
+        if (pending) {
+          if (Number(pending.age_seconds) < paymentPendingMinutes * 60) {
+            throw new ApiError(409, 'PAYMENT_IN_PROGRESS', 'A payment for this invoice is already being collected. Wait for it to finish', {
+              reference: pending.provider_ref, started_at: new Date(pending.created_at).toISOString(),
+            });
+          }
+          // Zamtel never confirmed it, so it no longer blocks. If its callback still comes, it is recorded
+          // as usual or, if it would overpay, kept as an unmatched payment for the Zamtel-Admin.
+          await repo.endPaymentRequest(client, pending.id, 'expired');
+        }
+        return repo.insertPaymentRequest(client, { financingId: f.id, userId: user.id, key: idempotencyKey, amountNgwee: owed.toString() });
+      });
 
       const res = await zamtel.collection({
-        mark_id: markId, payer_tpin: tpin, payer_wallet, amount: toKwacha(owed), idempotency_key: idempotencyKey,
+        mark_id: markId, payer_tpin: tpin, payer_wallet, amount: kw(request.amount_ngwee), idempotency_key: idempotencyKey,
       });
       if (!res.ok) {
+        // Nothing was taken: the request ends, so the buyer can try again at once.
+        await repo.endPaymentRequest(db, request.id, 'failed');
         if (res.error.retryable) throw new ApiError(503, 'ZAMTEL_UNAVAILABLE', 'Zamtel is not answering. Nothing was taken: try again shortly');
         throw new ApiError(422, res.error.code, res.error.message);
       }
+      await repo.setPaymentRequestRef(db, request.id, res.data.provider_ref);
       return {
         status: res.data.status, collection_id: res.data.collection_id, reference: res.data.provider_ref,
         amount: res.data.amount, simulated: true,
