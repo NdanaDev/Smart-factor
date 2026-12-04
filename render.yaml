@@ -1,0 +1,58 @@
+﻿# Render Blueprint: deploys the Smart-Factor backend (API + SIMULATION mocks)
+# with a managed PostgreSQL. Render > New > Blueprint > pick this repo and the
+# `backend` branch. Uses docker/backend.Dockerfile, the same image as
+# `docker compose up` in docker/.
+#
+# Demo settings: AUTH_DEV_CODES stays on (sign-up codes come back in API
+# responses, no email/SMS needed) because every integration is a simulation.
+# Before real users: set AUTH_DEV_CODES=false, NODE_ENV=production and
+# SMTP_URL or AT_USERNAME/AT_API_KEY.
+
+databases:
+  - name: smart-factor-db
+    plan: free
+    region: frankfurt
+    databaseName: smartfactor
+    user: smartfactor
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: smart-factor-backend
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: backend
+    dockerfilePath: ./docker/backend.Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "4000"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: smart-factor-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ZAMTEL_CALLBACK_SECRET
+        generateValue: true
+      - key: VSDC_URL
+        value: http://localhost:4001
+      - key: LENDER_URL
+        value: http://localhost:4002
+      - key: ZAMTEL_URL
+        value: http://localhost:4003
+      - key: SERVICE_TIMEOUT_MS
+        value: "5000"
+      - key: AUTH_DEV_CODES
+        value: "true"
+      - key: AT_USERNAME
+        value: sandbox
+      - key: LENDER_REFERRAL_MS
+        value: "120000"
+      - key: SMTP_URL
+        sync: false
+      - key: AT_API_KEY
+        sync: false

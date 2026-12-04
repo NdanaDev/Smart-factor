@@ -49,6 +49,17 @@ const payableOf = (row) => ({
   mark_id: row.mark_id, net_amount: kw(row.payable_net_ngwee), vat_amount: kw(row.payable_vat_ngwee), gross_amount: kw(row.payable_ngwee),
 });
 
+/** The stored payment and payout legs as the rules engine's settlement, or undefined before any payment. */
+const settlementOf = (f, legs) => {
+  const collected = BigInt(f.collected_ngwee);
+  if (collected === 0n) return undefined;
+  const sumOf = (kind) => legs.filter((l) => l.leg === kind).reduce((s, l) => s + BigInt(l.amount_ngwee), 0n);
+  return {
+    received_amount: toKwacha(collected), to_lender: toKwacha(sumOf('lender_repayment')),
+    to_supplier: toKwacha(sumOf('supplier_residual')), fully_paid: collected === BigInt(f.payable_ngwee),
+  };
+};
+
 /** A stored financing as the rules engine's quote. */
 const quoteOf = (f) => ({
   advance_amount: kw(f.advance_ngwee),
@@ -401,6 +412,16 @@ export function createFinancingService({ db, repo, audit, flags, buyer, zraAdmin
       const legs = await repo.legsOf(client, f.id);
       const fullyPaid = BigInt(f.collected_ngwee) === BigInt(f.payable_ngwee);
       if (fullyPaid && f.state === 'settlement_processing' && legs.every((l) => l.state === 'completed')) {
+        // Settled also means the records add up (FR-M-001). If they don't, it stays in
+        // settlement_processing and the Zamtel-Admin checks it before anything is called settled.
+        const check = reconcile(payableOf(f), quoteOf(f), settlementOf(f, legs));
+        if (!check.balanced) {
+          await flags.raise(client, {
+            rule_code: 'RECONCILIATION_MISMATCH', assigned_role: 'zamtel_admin', mark_id: f.mark_id,
+            invoice_id: f.invoice_id, financing_id: f.id, details: { mismatches: check.mismatches, simulated: true },
+          });
+          return { duplicate: false };
+        }
         await transition(client, audit, { entity: 'financing', id: f.id, to: 'settled', actor: SYSTEM, markId: f.mark_id, auditEvent: 'settled' });
         if (['financed', 'overdue'].includes(f.invoice_status)) {
           await transition(client, audit, { entity: 'invoice', id: f.invoice_id, to: 'settled', actor: SYSTEM, markId: f.mark_id, auditEvent: 'invoice_settled' });
@@ -416,13 +437,6 @@ export function createFinancingService({ db, repo, audit, flags, buyer, zraAdmin
     const legs = await repo.legsOf(db, f.id);
     const collected = BigInt(f.collected_ngwee);
     const total = BigInt(f.payable_ngwee);
-    const sumOf = (kind) => legs.filter((l) => l.leg === kind).reduce((s, l) => s + BigInt(l.amount_ngwee), 0n);
-    const settlement = collected > 0n
-      ? {
-        received_amount: toKwacha(collected), to_lender: toKwacha(sumOf('lender_repayment')),
-        to_supplier: toKwacha(sumOf('supplier_residual')), fully_paid: collected === total,
-      }
-      : undefined;
     return {
       financing_id: f.id,
       mark_id: f.mark_id,
@@ -442,7 +456,7 @@ export function createFinancingService({ db, repo, audit, flags, buyer, zraAdmin
       collected: toKwacha(collected),
       outstanding: toKwacha(total - collected),
       payouts: legs.map((l) => ({ leg: l.leg, amount: kw(l.amount_ngwee), state: l.state, attempts: l.attempts })),
-      reconciliation: reconcile(payableOf(f), quoteOf(f), settlement),
+      reconciliation: reconcile(payableOf(f), quoteOf(f), settlementOf(f, legs)),
       simulated: true,
     };
   }
