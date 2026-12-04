@@ -35,6 +35,17 @@ Full details in [docs/BRANCHES.md](docs/BRANCHES.md); how to work day to day in 
 
 Pull before you push, run the tests for what you changed, and fix a red CI run straight away. No force-pushes, no secrets, no real data.
 
+## Live demo backend
+
+The `backend` branch is deployed on Render and redeploys on every push:
+
+| What | Address |
+| --- | --- |
+| API base (use in the app) | <https://smart-factor-backend-oqeo.onrender.com/api/v1> |
+| Health check | <https://smart-factor-backend-oqeo.onrender.com/api/v1/health> |
+
+Build the app for it: `flutter run --dart-define=API_BASE_URL=https://smart-factor-backend-oqeo.onrender.com/api/v1` (see `mobile/README.md`). Everything behind it is a **SIMULATION** (ZRA VSDC, lender, Zamtel Money) and sign-up codes are shown on screen. The free server sleeps when idle: open the health check a minute before a demo. Details in `docs/deployment.md` on `backend`.
+
 ## Users and roles
 
 The system has **four roles**. Full details, permissions and the login design are in [docs/roles-and-auth.md](docs/roles-and-auth.md).
