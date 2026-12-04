@@ -51,6 +51,11 @@ export function zamtelAdminRoutes({ zamtelAdmin }) {
     validate({ body: z.object({ email: z.string().trim().max(254), tpin: z.string().trim().regex(/^\d{10}$/, 'A 10-digit TPIN') }) }),
     async (req, res) => res.status(201).json(await zamtelAdmin.createBuyer(req.user, req.valid.body, req.id)));
 
+  // An admin adds a colleague with their own role (zamtel_admin or zra_admin).
+  router.post('/admin/admins', admins,
+    validate({ body: z.object({ email: z.string().trim().max(254) }) }),
+    async (req, res) => res.status(201).json(await zamtelAdmin.createAdmin(req.user, req.valid.body, req.id)));
+
   router.patch('/admin/users/:id', zamtel,
     validate({
       params: byId,

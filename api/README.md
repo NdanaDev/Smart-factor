@@ -55,7 +55,7 @@ Base URL `http://localhost:4000/api/v1`. Errors use the contract format `{ "erro
 
 A **session** is `{ access_token, token_type: "Bearer", expires_in: 900, refresh_token, user, business }`. Send `Authorization: Bearer <access_token>` on protected routes, and `Authorization: Bearer <signup_token>` on sign-up steps 3–7.
 
-Seeded admins (`zamtel.admin@smart-factor.test`, `zra.admin@smart-factor.test`) use steps 1, 2 and 7 only. `next_step` tells the app which screen to show.
+Admins use steps 1, 2 and 7 only. Two are seeded (`zamtel.admin@smart-factor.test`, `zra.admin@smart-factor.test`); more are added by an admin of the same institution (`POST /admin/admins`). Admins never sign up. The admin dashboard sends `{ email, admin: true }` in step 1: only an existing admin account gets a code, and any other email gets `404 ADMIN_NOT_FOUND` with nothing created. `next_step` tells the app which screen to show.
 
 **Codes in development:** without `SMTP_URL` and `AT_API_KEY`, codes are printed to the API console. With `AUTH_DEV_CODES=true` they are also returned as `dev_code`, so screens can be tested without email or SMS (refused when `NODE_ENV=production`).
 
@@ -155,6 +155,7 @@ Every figure says whether it is an `estimate` (FR-K-008), and every hint lists w
 | `POST /admin/settlement-legs/{id}/retry` | zamtel_admin | — | `202` · `409 LEG_NOT_FAILED / PAYOUT_HELD` · `503 ZAMTEL_UNAVAILABLE` |
 | `GET /admin/users` | zamtel_admin, zra_admin | `?role=&status=&email=&limit=&cursor=` | `200 { items, next_cursor }` |
 | `POST /admin/users` | zamtel_admin | `{ email, tpin }` | `201` a pending buyer · `409 EMAIL_IN_USE / ROLE_MISMATCH` · `404 TAXPAYER_NOT_FOUND` |
+| `POST /admin/admins` | zamtel_admin, zra_admin | `{ email }` | `201` a pending admin with **the caller's role**: the Zamtel-Admin adds Zamtel-Admins, the ZRA-Admin adds ZRA-Admins · `409 EMAIL_IN_USE`. The new admin sets a PIN on the dashboard ("First time here? Set your PIN") |
 | `PATCH /admin/users/{id}` | zamtel_admin | `{ status: suspended\|active, reason }` | `200` · `409 NO_CHANGE / NOT_SUSPENDED` |
 
 - The **lending queue is read-only**: the licensed lender decides (TD-04), and it is never named; its decision and reason are shown.
