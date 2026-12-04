@@ -8,7 +8,7 @@ Smart-Factor is buyer-confirmed invoice finance built on ZRA Smart Invoice data.
 
 ## Team leadership
 
-**Team leader: George Kasanga ([@5054](https://github.com/5054)).** The team leader owns this repository and decides scope, branch structure, workflow, tooling and the open decisions listed below. Changes to this README, `CONTRIBUTING.md`, `.github/`, `scripts/` or branch rules are made by the team leader, or proposed in an issue first and approved by the leader before any pull request.
+**Team leader: George Kasanga ([@5054](https://github.com/5054)).** The team leader decides scope, workflow and the open decisions listed below. The repository is [`NdanaDev/Smart-factor`](https://github.com/NdanaDev/Smart-factor), where the team moved from `5054/Smart-factor` on 4 December 2026.
 
 ## Team and modules
 
@@ -25,32 +25,15 @@ Taken from the team's [Division of Work](docs/requirements/Smart_Factor_Division
 
 ## Branch guide
 
-Three long-lived branches. Full details in [docs/BRANCHES.md](docs/BRANCHES.md).
+Full details in [docs/BRANCHES.md](docs/BRANCHES.md); how to work day to day in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-| Branch | What goes in it | Who works in it |
+| Branch | What goes in it | Rules |
 | --- | --- | --- |
-| `main` | Deployed, working app only. The version ZRA and the judges see. | Team leader merges only |
-| `frontend` | The Flutter app (`mobile/`): every screen, for every module | George, Kelvin, Ephraim, Kondwani (their screens) |
-| `backend` | `rules-engine/`, `mock-services/` (ZRA VSDC, lender, Zamtel Money: escrow, payments), PostgreSQL (database), auth API, audit log | Kelvin, Ephraim, Kondwani |
+| `backend` | API, database, rules engine, mocks (SIMULATION), end-to-end tests, Docker | **Anyone pushes directly** |
+| `frontend` | The Flutter app (`mobile/`) | **Anyone pushes directly** |
+| `main` | The finished version ZRA and the judges see | **Locked:** pull request from `backend` or `frontend`, approved by a teammate who isn't the author |
 
-## How work reaches `main`
-
-```
-frontend/<task>  →  pull request  →  frontend  ┐
-                                               ├→  pull request  →  main
-backend/<task>   →  pull request  →  backend   ┘   (leader only,
-                                                    Rhoda has tested)
-```
-
-1. Branch from `frontend` or `backend`, named `frontend/<task>` or `backend/<task>` (e.g. `frontend/buyer-confirm`, `backend/mock-zamtel`).
-2. Keep it small: one screen, one endpoint or one rule.
-3. Open a pull request into `frontend` or `backend`. Any teammate can approve it (not your own).
-4. Rhoda tests `frontend` and `backend` together before a release.
-5. The team leader merges into `main` to deploy.
-
-Docs (`docs/`, README) go by pull request straight into `main`, approved by any teammate.
-
-`main`, `frontend` and `backend` are protected: direct pushes are rejected and every merge needs one approval from any teammate.
+Pull before you push, run the tests for what you changed, and fix a red CI run straight away. No force-pushes, no secrets, no real data.
 
 ## Users and roles
 
