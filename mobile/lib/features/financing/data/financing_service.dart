@@ -29,6 +29,12 @@ abstract class FinancingService {
 
   /// Recent VAT payments, newest first.
   Future<List<VatPayment>> vatPayments();
+
+  /// Sends the step-up code by SMS before a payout wallet change.
+  Future<PayoutCode> sendPayoutCode();
+
+  /// Changes the payout (operating) wallet to the Zamtel Money [walletNumber], with the SMS [code].
+  Future<PayoutWalletChange> changePayoutWallet(String walletNumber, String code);
 }
 
 /// A refusal or failure, with a message that is safe to show to the user.

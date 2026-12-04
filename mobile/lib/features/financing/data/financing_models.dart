@@ -318,12 +318,13 @@ class WalletTransaction {
 }
 
 class Wallet {
-  const Wallet({required this.number, required this.balance, required this.transactions, this.restricted = false});
+  const Wallet({required this.number, required this.balance, required this.transactions, this.restricted = false, this.status});
 
   factory Wallet.fromApi(Map<String, dynamic> j) => Wallet(
         number: j['wallet'] as String?,
         balance: j['balance'] as String? ?? '0.00',
         restricted: j['restricted'] as bool? ?? false,
+        status: j['status'] as String?,
         transactions:
             (j['transactions'] as List? ?? const []).cast<Map<String, dynamic>>().map(WalletTransaction.fromApi).toList(),
       );
@@ -335,6 +336,12 @@ class Wallet {
   final List<WalletTransaction> transactions;
 
   bool get isOpen => number != null;
+
+  /// `active`, or `held` after a payout wallet change close to a settlement:
+  /// no payout goes to it until the Zamtel-Admin confirms the change.
+  final String? status;
+
+  bool get held => status == 'held';
 }
 
 class Wallets {
@@ -400,4 +407,33 @@ class VatPayment {
         'failed' => 'Failed',
         _ => 'On its way',
       };
+}
+
+/// A step-up code was sent by SMS (Africa's Talking sandbox: SIMULATION).
+class PayoutCode {
+  const PayoutCode({this.devCode, this.expiresIn});
+
+  factory PayoutCode.fromApi(Map<String, dynamic> j) =>
+      PayoutCode(devCode: j['dev_code'] as String?, expiresIn: (j['expires_in'] as num?)?.toInt());
+
+  /// Only in a development build (AUTH_DEV_CODES): the code itself, so it can be tested without SMS.
+  final String? devCode;
+  final int? expiresIn;
+}
+
+/// The result of `PUT /wallets/payout`.
+class PayoutWalletChange {
+  const PayoutWalletChange({required this.wallet, required this.held, required this.message});
+
+  factory PayoutWalletChange.fromApi(Map<String, dynamic> j) => PayoutWalletChange(
+        wallet: j['wallet'] as String,
+        held: j['payout_hold'] as bool? ?? false,
+        message: j['message'] as String? ?? 'Your payout wallet is changed',
+      );
+
+  final String wallet;
+
+  /// True when a payment is due soon: payouts wait until the Zamtel-Admin confirms the change.
+  final bool held;
+  final String message;
 }
