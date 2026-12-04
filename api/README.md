@@ -196,9 +196,10 @@ Flags start a review; they are never proof of fraud. They are raised by the syst
 | `CREDIT_NOTE_AFTER_ADVANCE` (FR-I-005) | The daily check finds a credit note on an invoice with money out | zra_admin | `jobs/credit-notes.js` |
 | `WALLET_CHANGED_BEFORE_SETTLEMENT` (FR-I-008) | A payout wallet changed close to a settlement | zamtel_admin | `services/wallets.js` |
 | `LENDER_TERMS_MISMATCH` | The lender's figures don't match the rules engine's | zamtel_admin | `services/financing.js` |
+| `RECONCILIATION_MISMATCH` (FR-M-001) | Every payout leg is completed and the buyer paid in full, but `reconcile()` on the stored records doesn't balance. The financing is **not** settled: it stays `settlement_processing`. `details.mismatches` lists each failed check with expected and actual amounts | zamtel_admin | `services/financing.js` |
 | `PAYOUT_FAILED`, `DAY_ONE_PAYOUT_FAILED`, `BUYER_PAYMENT_OVERDUE`, `AUDIT_CHAIN_BROKEN` | See "Scheduled jobs" | zamtel_admin / zra_admin | `jobs/` |
 
-A flag never rejects or blocks anything by itself (FR-I-010): the invoice stays verified and the supplier is not told. While a flag on an invoice is open it is sent to the lender in `platform_checks.fraud_flags`, so a financing request is referred until someone reviews it. Each `UNUSUAL_VALUE` flag's `details` say why (`rule`, the invoice total, the baseline average and largest, how many invoices, the multiplier or limit, and a `because` sentence).
+A flag never rejects or blocks anything by itself (FR-I-010); the one exception is that a settlement whose records don't reconcile is never marked settled (the money has already moved; only the state waits). Otherwise the invoice stays verified and the supplier is not told. While a flag on an invoice is open it is sent to the lender in `platform_checks.fraud_flags`, so a financing request is referred until someone reviews it. Each `UNUSUAL_VALUE` flag's `details` say why (`rule`, the invoice total, the baseline average and largest, how many invoices, the multiplier or limit, and a `because` sentence).
 
 | Method and path | Roles | Body / query | Success |
 | --- | --- | --- | --- |

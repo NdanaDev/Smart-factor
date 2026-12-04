@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { createApp as createVsdcMock } from '../../mock-services/vsdc/src/app.js';
 import { createApp as createLenderMock } from '../../mock-services/lender/src/app.js';
-import { createApp as createZamtelMock } from '../../mock-services/zamtel/src/app.js';
+import { createApp as createZamtelMock, signCallback } from '../../mock-services/zamtel/src/app.js';
 import { createDb } from '../src/lib/db.js';
 import { buildServices, mountProtectedRoutes, mountPublicRoutes } from '../src/routes/index.js';
 import { startApp, testConfig, tokenFor } from './helpers.js';
@@ -344,6 +344,41 @@ describe('financing end to end (PostgreSQL)', { skip: url ? false : 'set TEST_DA
       assert.equal(body.state, 'settlement_processing');
       assert.deepEqual(body.payouts.map((p) => [p.leg, p.state]), [['lender_repayment', 'completed'], ['supplier_residual', 'failed']]);
       assert.equal(await invoiceStatus('ZRA-MK-000124'), 'financed');
+    });
+
+    test("records that don't add up: every leg paid, but not settled; flagged for the Zamtel-Admin", async () => {
+      const id = await financingOf('ZRA-MK-000124');
+      // The lender leg's record is changed after it was paid (K1 less), then Zamtel reports the supplier leg paid after all.
+      // The database refuses that change, so its guard is switched off just for it: a record that slipped past.
+      await sql('ALTER TABLE settlement_legs DISABLE TRIGGER settlement_legs_check');
+      try {
+        await sql(`UPDATE settlement_legs SET amount_ngwee = amount_ngwee - 100
+                    WHERE leg = 'lender_repayment' AND collection_id IN (SELECT id FROM collections WHERE financing_id = $1)`, [id]);
+      } finally {
+        await sql('ALTER TABLE settlement_legs ENABLE TRIGGER settlement_legs_check');
+      }
+      const failed = delivered.map((d) => JSON.parse(d.body))
+        .find((b) => b.event === 'payout.failed' && b.purpose === 'supplier_residual' && b.idempotency_key?.endsWith(':supplier_residual'));
+      const body = JSON.stringify({ ...failed, event: 'payout.completed', status: 'completed', reason: undefined, provider_ref: 'ZM-PAY-LATE-124' });
+      const res = await fetch(`${api.base}/api/v1/callbacks/zamtel`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Zamtel-Signature': signCallback(body, SECRET) }, body,
+      });
+      assert.equal(res.status, 200, await res.text());
+
+      const f = (await call('GET', `/financing/${id}`, as.ndola)).body;
+      assert.deepEqual(f.payouts.map((p) => [p.leg, p.state]), [['lender_repayment', 'completed'], ['supplier_residual', 'completed']]);
+      assert.equal(f.state, 'settlement_processing');
+      assert.equal(await invoiceStatus('ZRA-MK-000124'), 'financed');
+      assert.equal(f.reconciliation.balanced, false);
+
+      assert.deepEqual(await flagsFor('ZRA-MK-000124'), ['RECONCILIATION_MISMATCH']);
+      const { items: [flag] } = (await call('GET', '/flags?rule_code=RECONCILIATION_MISMATCH', as.zamtelAdmin)).body;
+      assert.equal(flag.assigned_role, 'zamtel_admin');
+      assert.equal(flag.financing_id, id);
+      assert.deepEqual(flag.details.mismatches.map((m) => m.check), ['payout_legs_equal_payment', 'lender_repaid_in_full']);
+      assert.deepEqual(flag.details.mismatches[0], { check: 'payout_legs_equal_payment', expected: '29000.00', actual: '28999.00' });
+      const inbox = (await call('GET', '/notifications', as.zamtelAdmin)).body.items;
+      assert.ok(inbox.some((n) => n.kind === 'flag_raised' && n.title === 'New review flag: RECONCILIATION_MISMATCH'));
     });
   });
 
