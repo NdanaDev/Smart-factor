@@ -4,6 +4,8 @@ The web dashboards for the **Zamtel-Admin** and the **ZRA-Admin** (docs/roles-an
 
 > **Prototype notice:** the ZRA VSDC, lender and Zamtel Money data behind these screens are **simulations** (marked SIMULATION). Don't use real taxpayer data, money or credentials.
 
+What every screen does: [docs/screens.md](../docs/screens.md).
+
 ## Run it
 
 Requires Node.js 20+ and the backend API (`api/` on the `backend` branch, or `docker compose up`).

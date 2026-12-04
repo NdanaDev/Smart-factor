@@ -18,6 +18,8 @@ One app for all four roles (docs/roles-and-auth.md). Screens follow
 - Buyer invoices still use the mock buyer service (Module 2). Supplier invoices,
   wallets and the admin pages are empty shells until their API slices exist.
 
+What every screen does: [docs/screens.md](../docs/screens.md).
+
 ## Run it
 
 Requires Flutter (stable) and Dart 3.4 or newer.
