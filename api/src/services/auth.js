@@ -96,10 +96,15 @@ export function createAuthService({ repo, vsdc, mailer, sms, jwtSecret, devCodes
   return {
     // ------------------------------------------------------------ sign-up
     /** POST /auth/email-code. Starts (or resumes) a sign-up; seeded admins use it to set their PIN. */
-    async startSignup({ email: rawEmail, role = 'supplier' }) {
+    async startSignup({ email: rawEmail, role = 'supplier', admin = false }) {
       const email = normalizeEmail(rawEmail);
       if (!email) throw new ApiError(400, 'VALIDATION_FAILED', 'Enter a valid email address');
       let user = await repo.findUserByEmail(email);
+      // From the admin dashboard nothing is ever created: an unknown email would otherwise
+      // start a supplier sign-up that the dashboard can't finish.
+      if (admin && !ADMIN_ROLES.has(user?.role)) {
+        throw new ApiError(404, 'ADMIN_NOT_FOUND', 'No admin account uses this email. Ask an admin of your institution to add you');
+      }
       if (user?.status === 'active') throw new ApiError(409, 'ACCOUNT_EXISTS', 'This email already has an account. Sign in instead');
       if (user?.status === 'suspended') throw new ApiError(403, 'ACCOUNT_SUSPENDED', 'This account is suspended. Contact support');
       if (!user) {
