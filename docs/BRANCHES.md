@@ -1,75 +1,57 @@
 # Branch structure
 
-> **Status: in use.** Proposed by Ephraim. `frontend` and `backend` have been created from the existing branches (see [Where existing work moved](#where-existing-work-moved)). The old `develop`, `feature/*` and `test/qa` branches are kept until the team leader confirms they can be deleted.
+> **Status: in use** in [`NdanaDev/Smart-factor`](https://github.com/NdanaDev/Smart-factor), where the team moved from `5054/Smart-factor` on 4 December 2026 (agreed with the team leader). The rules below are what GitHub enforces there. How to work day to day is in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-## The idea
-
-Three long-lived branches instead of eight: one for the app, one for the server side, and `main` for deployment.
+## The three branches
 
 ```
-frontend ──┐
-           ├──→ main  (deployment)
-backend ───┘
+backend  ──┐   anyone pushes directly
+           ├──→  main   locked: pull request + one teammate's approval
+frontend ──┘   anyone pushes directly
 ```
 
-| Branch | What goes in it | Who works in it |
+| Branch | What goes in it | Who pushes | Rules |
+| --- | --- | --- | --- |
+| `backend` | `api/`, `database/`, `rules-engine/`, `buyer-verification/`, `mock-services/` (SIMULATION: ZRA VSDC, lender, Zamtel Money), `e2e/`, `docker/` | **Anyone, directly** | No force-push, can't be deleted |
+| `frontend` | The Flutter app (`mobile/`): every screen, for every module | **Anyone, directly** | No force-push, can't be deleted |
+| `main` | The finished, working version. What ZRA and the judges see | **Nobody directly** | Pull request only, **one approval from a teammate who isn't the author** (the owner too), no force-push, can't be deleted |
+
+GitHub never lets you approve your own pull request, so every change to `main` is seen by at least two people.
+
+## Who works where
+
+| Person | Module | Mostly pushes to |
 | --- | --- | --- |
-| `main` | Deployed, working app only. The version ZRA and the judges see. | Team leader merges only |
-| `frontend` | The Flutter app (`mobile/`): every screen, for every module | George, Kelvin, Ephraim, Kondwani (their screens) |
-| `backend` | `rules-engine/`, `mock-services/` (ZRA VSDC, lender, Zamtel Money: escrow, payments), PostgreSQL (database), auth API, audit log | Kelvin, Ephraim, Kondwani |
+| George (team leader) | 1. Sign-up, supplier, invoice submission | `frontend` |
+| Kelvin | 2. Buyer and invoice verification; most of the API | `backend`, buyer screens on `frontend` |
+| Ephraim | 3. Financing, wallets and settlement; database | `backend`, financing screens on `frontend` |
+| Kondwani | 4. Admin dashboards, flags, assistant | `frontend`, his API parts on `backend` |
+| Rhoda | 5. Testing | `e2e/` on `backend`, app tests on `frontend` |
 
-## How work reaches `main`
+## Getting to `main`
 
-Several people share `frontend` and `backend`, so nobody pushes to them directly. Each piece of work gets a short-lived branch that is deleted after merging:
+When a feature works end to end (not for every small change):
 
-```
-frontend-<task>  →  pull request  →  frontend  ┐
-                                               ├→  pull request  →  main
-backend-<task>   →  pull request  →  backend   ┘   (leader only,
-                                                    Rhoda has tested)
-```
+1. Open a pull request **from `backend` (or `frontend`) into `main`**.
+2. Wait for the CI checks and for **one teammate's approval**.
+3. Merge. `main` is now the version to demo.
 
-Examples:
+## Task branches (optional)
 
-| Task branch | Merges into |
-| --- | --- |
-| `frontend-signup` | `frontend` |
-| `frontend-buyer-confirm` | `frontend` |
-| `frontend-financing-offer` | `frontend` |
-| `backend-rules-engine` | `backend` |
-| `backend-mock-zamtel` | `backend` |
-| `backend-audit-log` | `backend` |
+For a bigger or riskier change you can still work on your own branch and open a pull request into `backend` or `frontend`, so someone looks at it first. It isn't required there.
 
-> **Why a hyphen?** Git can't create `backend/<task>` while a branch called `backend` exists (GitHub refuses the push: *cannot lock ref*). Docs branches can keep `docs/<topic>`, because there is no `docs` branch.
+- Name it `backend-<task>` or `frontend-<task>`, **with a hyphen**. Git can't create `backend/<task>` while a branch called `backend` exists.
+- Docs branches can be `docs/<topic>`: there is no `docs` branch.
 
-1. Branch from `frontend` or `backend`, named `frontend-<task>` or `backend-<task>` (a hyphen, not a slash).
-2. Keep it small: one screen, one endpoint or one rule.
-3. Open a pull request into `frontend` or `backend`. Any teammate can approve it (not your own).
-4. Rhoda tests `frontend` and `backend` together before a release.
-5. The team leader merges into `main` to deploy.
+## CI
 
-`main`, `frontend` and `backend` are protected: no direct pushes, every merge needs one approval from any teammate.
+GitHub Actions runs on every push to `backend`, `frontend` and `main`, and on every pull request:
 
-## Where existing work moved
+- **Backend** (`.github/workflows/backend.yml`), when backend code changes: the rules engine, buyer-verification and the mocks; the database (migrations on an empty PostgreSQL, then its tests); the API with its PostgreSQL tests; the end-to-end demo story.
+- **Mobile** (`.github/workflows/mobile.yml`), when `mobile/` changes: `flutter analyze` and `flutter test`.
 
-| Old branch | Now in | Status |
-| --- | --- | --- |
-| `feature/auth-supplier` (Flutter app, login screens) | `frontend` | Merged |
-| `develop` + `feature/buyer-verification` (mock ZRA service) | `backend` | Merged |
-| `feature/financing-settlement` (rules engine money arithmetic) | `backend` | Merged |
-| `feature/intelligence-oversight` | `backend` / `frontend` | No code; nothing to move |
-| `test/qa` | Test plans in `docs/testing/` on `main` | No code; nothing to move |
-| `docs/assign-owners` | `main` | Already merged (#4) |
+A red result on `backend` or `frontend` means everyone pulling now gets broken code: fix it first. The checks aren't required for merging, because each runs only when its part of the code changes.
 
-`frontend` starts from `main` + `feature/auth-supplier`. `backend` starts from `develop` + `feature/financing-settlement` + `main`. Old branches are deleted **only after** the team leader confirms, so nothing is lost.
+## History
 
-## Docs and tests
-
-- **Docs** (`docs/`, README): pull request straight into `main`, approved by any teammate.
-- **Tests** live next to the code they test: Flutter tests in `frontend`, rules-engine and mock-service tests in `backend`.
-
-## Still to do on GitHub (repo admin)
-
-- Run `scripts/protect-branches.sh 5054/Smart-factor` to protect `frontend` and `backend` and drop the `develop` rule.
-- Delete the old branches listed above once the team leader confirms.
-- The default branch stays `main`.
+The team first used `develop` and `feature/*` branches, then `frontend` / `backend` / `main` with every change through a reviewed pull request (`5054/Smart-factor`). Reviews slowed work down, so in the new repo only `main` keeps the review rule.
