@@ -35,6 +35,17 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:4000/api/v1   # Android e
 flutter run --dart-define=USE_MOCK_AUTH=true                   # no backend: in-memory mock, every code is 123456
 ```
 
+### Against the deployed backend (Render)
+
+The `backend` branch is deployed at **<https://smart-factor-backend-oqeo.onrender.com>** (API base `/api/v1`, health check `/api/v1/health`; see `docs/deployment.md` on `backend`). No local server needed: build the app for it and install it on any phone.
+
+```bash
+flutter run --dart-define=API_BASE_URL=https://smart-factor-backend-oqeo.onrender.com/api/v1
+flutter build apk --dart-define=API_BASE_URL=https://smart-factor-backend-oqeo.onrender.com/api/v1   # an APK to share
+```
+
+The free server sleeps after about 15 minutes idle and takes up to ~50 s to wake, so the app waits up to 60 s. Before a demo, open the health check in a browser a minute ahead. Dev codes are on there too.
+
 Sample TPINs (mock ZRA VSDC): suppliers `1000000001`, `1000000003`; buyers
 `1000000002`, `1000000004`; `1000000009` is a non-compliant buyer. Admins:
 `zamtel.admin@smart-factor.test`, `zra.admin@smart-factor.test`.
@@ -57,6 +68,7 @@ Settings come from `--dart-define` flags, never from committed files. See
 | --- | --- | --- |
 | `API_BASE_URL` | `http://localhost:4000/api/v1` | The Smart-Factor API |
 | `USE_MOCK_AUTH` | `false` | `true` runs without a backend |
+| `API_TIMEOUT_SECONDS` | `60` | How long to wait for the API (the deployed server can take ~50 s to wake) |
 
 ## Layout
 
