@@ -1,3 +1,4 @@
+import '../../buyer/data/buyer_invoice.dart';
 import 'financing_models.dart';
 
 /// Supplier financing operations the UI depends on (Module 3).
@@ -35,11 +36,16 @@ abstract class FinancingService {
 
   /// Changes the payout (operating) wallet to the Zamtel Money [walletNumber], with the SMS [code].
   Future<PayoutWalletChange> changePayoutWallet(String walletNumber, String code);
+
+  /// Adds a ZRA Smart Invoice: the API checks it against the VSDC (SIMULATION) and returns
+  /// the verified record, or a [FinancingException] with the reason (and the [FinancingException.fields]
+  /// that don't match). [grossAmount] is like "116000.00".
+  Future<BuyerInvoice> addInvoice({required String markId, required String buyerTpin, required String grossAmount});
 }
 
 /// A refusal or failure, with a message that is safe to show to the user.
 class FinancingException implements Exception {
-  FinancingException(this.message, {this.code, this.reasons = const [], this.available});
+  FinancingException(this.message, {this.code, this.reasons = const [], this.available, this.fields = const []});
 
   final String message;
 
@@ -51,6 +57,9 @@ class FinancingException implements Exception {
 
   /// For `INSUFFICIENT_VAT_BALANCE`: what the VAT wallet can still pay.
   final String? available;
+
+  /// For `MISMATCH`: which details differ from the ZRA record (e.g. `gross_amount`, `buyer_tpin`).
+  final List<String> fields;
 
   @override
   String toString() => message;

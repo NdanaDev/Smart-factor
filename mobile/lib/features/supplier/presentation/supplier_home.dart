@@ -9,6 +9,7 @@ import '../../financing/data/financing_service.dart';
 import '../../financing/presentation/supplier_invoices.dart';
 import '../../financing/presentation/wallets_screen.dart';
 import '../../home/account_button.dart';
+import 'add_invoice_screen.dart';
 
 /// Supplier home (docs/ui-mockup.html, "Dashboard"): the two wallets kept
 /// visibly separate, then the invoices, each with its state. An invoice the
@@ -131,9 +132,11 @@ class _HomeTabState extends State<_HomeTab> {
             const Expanded(child: Text('Invoices', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15))),
             FilledButton.icon(
               style: FilledButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8)),
-              onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Adding invoices comes in the next release.')),
-              ),
+              onPressed: () async {
+                final added = await Navigator.of(context).push<bool>(
+                    MaterialPageRoute(builder: (_) => AddInvoiceScreen(service: widget.service)));
+                if (added == true && mounted) await _refresh();
+              },
               icon: const Icon(Icons.add, size: 18),
               label: const Text('Add invoice'),
             ),

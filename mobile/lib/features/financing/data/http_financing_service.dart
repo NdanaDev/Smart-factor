@@ -1,4 +1,5 @@
 import '../../../core/api/api_client.dart';
+import '../../buyer/data/buyer_invoice.dart';
 import 'financing_models.dart';
 import 'financing_service.dart';
 
@@ -76,13 +77,20 @@ class HttpFinancingService implements FinancingService {
       PayoutWalletChange.fromApi(await _client.put('/wallets/payout',
           bearer: await _token(), body: {'wallet_number': walletNumber.trim(), 'otp': code.trim()})));
 
+  @override
+  Future<BuyerInvoice> addInvoice({required String markId, required String buyerTpin, required String grossAmount}) =>
+      _call(() async => BuyerInvoice.fromApi(await _client.post('/invoices',
+          bearer: await _token(),
+          body: {'mark_id': markId.trim().toUpperCase(), 'buyer_tpin': buyerTpin.trim(), 'gross_amount': grossAmount})));
+
   /// API errors already carry a plain-language message; screens show it as is.
   Future<T> _call<T>(Future<T> Function() request) async {
     try {
       return await request();
     } on ApiException catch (e) {
       final reasons = (e.details?['reasons'] as List?)?.cast<String>() ?? const <String>[];
-      throw FinancingException(e.message, code: e.code, reasons: reasons, available: e.details?['available'] as String?);
+      final fields = (e.details?['fields'] as List?)?.cast<String>() ?? const <String>[];
+      throw FinancingException(e.message, code: e.code, reasons: reasons, available: e.details?['available'] as String?, fields: fields);
     }
   }
 }
