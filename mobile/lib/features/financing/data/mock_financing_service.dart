@@ -1,3 +1,4 @@
+import '../../buyer/data/buyer_invoice.dart';
 import 'financing_models.dart';
 import 'financing_service.dart';
 
@@ -14,6 +15,7 @@ class MockFinancingService implements FinancingService {
   final List<VatPayment> _vatPayments = [];
   final Map<String, VatPayment> _vatByKey = {};
   String? _payoutWallet;
+  final List<SupplierInvoice> _added = [];
   bool _payoutHeld = false;
 
   static const _quote = FinancingQuote(
@@ -42,6 +44,7 @@ class MockFinancingService implements FinancingService {
           committed: true,
           financing: _financing,
         ),
+        ..._added,
         const SupplierInvoice(
           markId: 'ZRA-MK-000125',
           invoiceNumber: 'INV-2026-0045',
@@ -165,6 +168,40 @@ class MockFinancingService implements FinancingService {
       message: _payoutHeld
           ? 'Your payout wallet is changed. Payouts are held until Zamtel confirms the change, because a payment is due soon'
           : 'Your payout wallet is changed',
+    );
+  }
+
+  /// The supplier's other ZRA records, as in mock-services/vsdc (SIMULATION).
+  static const _zra = {
+    'ZRA-MK-000126': ('INV-2026-0046', '1000000002', 'Lusaka Demo Holdings Plc', '60000.00', '9600.00', '69600.00', '2027-01-24', true),
+    'ZRA-MK-000127': ('INV-2026-0047', '1000000002', 'Lusaka Demo Holdings Plc', '900000.00', '144000.00', '1044000.00', '2027-02-28', true),
+    'ZRA-MK-000129': ('INV-2026-0049', '1000000002', 'Lusaka Demo Holdings Plc', '20000.00', '3200.00', '23200.00', '2027-01-31', false),
+  };
+
+  @override
+  Future<BuyerInvoice> addInvoice({required String markId, required String buyerTpin, required String grossAmount}) async {
+    final mark = markId.trim().toUpperCase();
+    if ((await invoices()).any((i) => i.markId == mark)) {
+      throw FinancingException('This invoice is already registered on Smart-Factor', code: 'DUPLICATE_MARK_ID');
+    }
+    final r = _zra[mark];
+    if (r == null) {
+      throw FinancingException('ZRA has no Smart Invoice with that Mark ID. Check it and try again', code: 'INVOICE_NOT_FOUND');
+    }
+    final (number, tpin, buyer, net, vat, gross, due, signatureOk) = r;
+    if (!signatureOk) {
+      throw FinancingException('This invoice failed the ZRA signature check, so it cannot be used', code: 'SIGNATURE_INVALID');
+    }
+    final fields = [if (buyerTpin.trim() != tpin) 'buyer_tpin', if (grossAmount != gross) 'gross_amount'];
+    if (fields.isNotEmpty) {
+      throw FinancingException("Some details don't match the ZRA record", code: 'MISMATCH', fields: fields);
+    }
+    _added.add(SupplierInvoice(
+        markId: mark, invoiceNumber: number, buyerName: buyer, grossAmount: gross, dueDate: due, status: 'verified', committed: false));
+    return BuyerInvoice(
+      markId: mark, invoiceNumber: number, supplierTpin: '1000000001', supplierName: 'Kafue Demo Supplies Ltd',
+      buyerTpin: tpin, buyerName: buyer, issueDate: '2026-12-02', dueDate: due,
+      netAmount: net, vatAmount: vat, grossAmount: gross, status: 'verified',
     );
   }
 }

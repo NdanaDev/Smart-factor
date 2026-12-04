@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../../core/money_input.dart';
 import '../../../core/theme.dart';
 import '../../../core/widgets/app_banner.dart';
 import '../../../core/widgets/simulation.dart';
@@ -15,17 +16,8 @@ import 'wallets_screen.dart';
 ///
 /// The VAT wallet is a set-aside, not the VAT owed: the VAT return decides what is
 /// owed. Every figure comes from the API; this screen only formats it.
-/// "16000", "16000.5" and "16,000.50" become "16000.50"; anything else is null.
-/// Formatting only: the amount itself is never changed or calculated.
-String? normaliseVatAmount(String input) {
-  final v = input.trim().replaceAll(',', '');
-  final m = RegExp(r'^(\d{1,13})(?:\.(\d{1,2}))?$').firstMatch(v);
-  if (m == null) return null;
-  final whole = m.group(1)!.replaceFirst(RegExp(r'^0+(?=\d)'), '');
-  final cents = (m.group(2) ?? '').padRight(2, '0');
-  final amount = '$whole.$cents';
-  return amount == '0.00' ? null : amount;
-}
+/// Kept for the tests: the shared formatter in core/money_input.dart.
+String? normaliseVatAmount(String input) => normaliseAmountInput(input);
 
 class VatPaymentScreen extends StatefulWidget {
   const VatPaymentScreen({super.key, required this.service});
