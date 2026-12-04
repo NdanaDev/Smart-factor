@@ -7,6 +7,9 @@ insert into businesses (tpin, name, tpin_status, compliance_status) values
   ('1000000002', 'Lusaka Demo Holdings Plc',       'verified', 'compliant'),
   ('1000000003', 'Ndola Demo Engineering Ltd',     'verified', 'compliant'),
   ('1000000004', 'Kitwe Demo Mining Services Ltd', 'verified', 'compliant'),
+  ('1000000005', 'Chipata Demo Foods Ltd',         'verified', 'compliant'),
+  ('1000000006', 'Livingstone Demo Logistics Ltd', 'verified', 'compliant'),
+  ('1000000007', 'Kasama Demo Hardware Ltd',       'verified', 'compliant'),
   ('1000000009', 'Kabwe Demo Traders Ltd',         'verified', 'non_compliant')
 on conflict (tpin) do nothing;
 
