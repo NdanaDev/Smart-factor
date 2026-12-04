@@ -10,7 +10,8 @@ import { ReasonDialog } from '../../components/ReasonDialog';
 // Accounts: GET /admin/users (both admins read), POST /admin/users and PATCH /admin/users/{id}
 // (Zamtel-Admin only). The Zamtel-Admin creates buyer accounts from a ZRA buyer TPIN, and
 // suspends or reactivates supplier and buyer accounts with a reason (FR-A-007).
-// Admin accounts are seeded and can't be changed here.
+// POST /admin/admins (both admins): add a colleague, who gets the same role as you, so the
+// Zamtel-Admin adds Zamtel-Admins and the ZRA-Admin adds ZRA-Admins.
 
 export function Accounts() {
   const { user, request } = useAuth();
@@ -23,6 +24,7 @@ export function Accounts() {
   const list = usePaged<AdminUser>('/admin/users', { role, status, email });
   const [changing, setChanging] = useState<{ user: AdminUser; to: 'suspended' | 'active' } | null>(null);
   const [creating, setCreating] = useState(false);
+  const [addingAdmin, setAddingAdmin] = useState(false);
   const [created, setCreated] = useState<string | null>(null);
 
   const set = (key: string, value: string) => {
@@ -35,13 +37,16 @@ export function Accounts() {
   return (
     <>
       <PageHead title="Accounts" sim={false}>
+        <button type="button" className="btn out" onClick={() => setAddingAdmin(true)}>
+          Add {user ? roleLabel(user.role) : 'admin'}
+        </button>
         {canManage && (
           <button type="button" className="btn" onClick={() => setCreating(true)}>
             Create buyer account
           </button>
         )}
       </PageHead>
-      {!canManage && <p className="sub">Read-only. Accounts are managed by the Zamtel-Admin.</p>}
+      {!canManage && <p className="sub">Supplier and buyer accounts are managed by the Zamtel-Admin. You can add ZRA-Admins.</p>}
       {created && <Banner kind="ok">{created}</Banner>}
       <div className="toolbar">
         <select aria-label="Role" value={role} onChange={(e) => set('role', e.target.value)}>
@@ -149,6 +154,18 @@ export function Accounts() {
         }}
       />
 
+      <AddAdmin
+        open={addingAdmin}
+        roleName={user ? roleLabel(user.role) : 'admin'}
+        onClose={() => setAddingAdmin(false)}
+        onCreated={(u) => {
+          setCreated(
+            `${roleLabel(u.role)} account created for ${u.email}. They open this dashboard, choose "First time here? Set your PIN" and use this email.`,
+          );
+          list.reload();
+        }}
+      />
+
       <CreateBuyer
         open={creating}
         onClose={() => setCreating(false)}
@@ -158,6 +175,52 @@ export function Accounts() {
         }}
       />
     </>
+  );
+}
+
+function AddAdmin({ open, roleName, onClose, onCreated }: { open: boolean; roleName: string; onClose: () => void; onCreated: (u: AdminUser) => void }) {
+  const { request } = useAuth();
+  const [email, setEmail] = useState('');
+  const action = useAction((body: { email: string }) => request<AdminUser>('/admin/admins', { method: 'POST', body }));
+
+  const close = () => {
+    setEmail('');
+    action.clearError();
+    onClose();
+  };
+
+  return (
+    <Modal title={`Add a ${roleName}`} open={open} onClose={close}>
+      <form
+        className="form"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const u = await action.run({ email: email.trim() });
+          if (u) {
+            onCreated(u);
+            close();
+          }
+        }}
+      >
+        <p className="sub">
+          The new account is a <strong>{roleName}</strong>, like you: each institution adds its own admins. They set their PIN on
+          this dashboard with an email code.
+        </p>
+        <label className="field">
+          <span>Their work email</span>
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoFocus />
+        </label>
+        <ErrorBanner error={action.error} />
+        <div className="actions">
+          <button type="button" className="btn out" onClick={close} disabled={action.busy}>
+            Cancel
+          </button>
+          <button type="submit" className="btn" disabled={action.busy || !email.trim()}>
+            {action.busy ? 'Adding…' : `Add ${roleName}`}
+          </button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 

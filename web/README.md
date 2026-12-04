@@ -27,7 +27,7 @@ npm run build             # dist/, served as static files
 
 ## Signing in
 
-Admins are seeded and never sign up: `zamtel.admin@smart-factor.test` and `zra.admin@smart-factor.test`.
+Admins never sign up. Two are seeded: `zamtel.admin@smart-factor.test` and `zra.admin@smart-factor.test`. More are added under **Accounts → Add Zamtel-Admin / Add ZRA-Admin**. The new admin gets **your** role, so each institution adds its own people (`POST /admin/admins`).
 
 - **First time:** "First time here? Set your PIN" → email code → choose a 4-digit PIN. With `AUTH_DEV_CODES=true` on the API, the code is shown on screen.
 - **After that:** email + PIN. 5 wrong PINs lock the account for 15 minutes.
@@ -46,7 +46,7 @@ The access token (15 minutes) is kept in memory only, and the refresh token in `
 | VAT oversight | — | Set aside vs paid, late suppliers | `GET /oversight/vat` |
 | Credit-note reviews | — | Continue or adjust; run the check now | `GET`/`POST /admin/zra/credit-note-reviews`, `POST /admin/zra/credit-note-check` |
 | Flags | Payment flags | All flags | `GET /flags`, `GET /flags/{id}`, `POST /flags/{id}/outcome` |
-| Accounts | Create buyers, suspend, reactivate | Read | `GET`/`POST`/`PATCH /admin/users` |
+| Accounts | Create buyers, suspend, reactivate; add Zamtel-Admins | Read; add ZRA-Admins | `GET`/`POST`/`PATCH /admin/users`, `POST /admin/admins` |
 | Audit log | Read, check the chain | Read, check the chain | `GET /audit`, `GET /audit/verify` |
 | Notifications | Own role's | Own role's | `GET /notifications`, `POST …/read`, `POST /notifications/read-all` |
 
