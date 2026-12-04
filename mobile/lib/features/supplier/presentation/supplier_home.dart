@@ -79,7 +79,10 @@ class _HomeTabState extends State<_HomeTab> {
   final _invoices = GlobalKey<SupplierInvoicesState>();
 
   Future<void> _refresh() async {
-    setState(() => _wallets = widget.service.wallets());
+    final next = widget.service.wallets();
+    setState(() {
+      _wallets = next;
+    });
     await _invoices.currentState?.reload();
   }
 

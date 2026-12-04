@@ -23,7 +23,10 @@ class _WalletsTabState extends State<WalletsTab> {
   late Future<Wallets> _wallets = widget.service.wallets();
 
   Future<void> _refresh() async {
-    setState(() => _wallets = widget.service.wallets());
+    final next = widget.service.wallets();
+    setState(() {
+      _wallets = next;
+    });
     try {
       await _wallets;
     } catch (_) {/* shown below */}

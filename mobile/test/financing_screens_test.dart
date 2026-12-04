@@ -140,4 +140,24 @@ void main() {
     expect(find.text('K16,000.00'), findsWidgets);
     expect(find.byIcon(Icons.lock), findsOneWidget);
   });
+
+  testWidgets('pull to refresh reloads without errors (Wallets tab and invoice list)', (tester) async {
+    final service = MockFinancingService();
+    await tester.pumpWidget(_app(WalletsTab(service: service)));
+    await tester.pumpAndSettle();
+    expect(find.text('Not open yet'), findsNWidgets(2));
+
+    await service.request('ZRA-MK-000123');   // the advance lands while the screen is open
+    await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('K64,000.00'), findsWidgets);
+
+    await tester.pumpWidget(_app(SupplierInvoices(service: service)));
+    await tester.pumpAndSettle();
+    await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Awaiting buyer payment'), findsOneWidget);
+  });
 }

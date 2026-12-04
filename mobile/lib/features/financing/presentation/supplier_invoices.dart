@@ -30,7 +30,10 @@ class SupplierInvoicesState extends State<SupplierInvoices> {
   late Future<List<SupplierInvoice>> _invoices = widget.service.invoices();
 
   Future<void> reload() async {
-    setState(() => _invoices = widget.service.invoices());
+    final next = widget.service.invoices();
+    setState(() {
+      _invoices = next;
+    });
     try {
       await _invoices;
     } catch (_) {/* shown below */}
