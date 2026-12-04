@@ -1,0 +1,170 @@
+# CI for the backend: the rules engine, Module 2 checks, the three mocks
+# (SIMULATION), the database, the API and the end-to-end demo story.
+# Runs on every pull request and on pushes to backend and main.
+# PostgreSQL is a throwaway service container; nothing here is a secret.
+name: Backend
+
+on:
+  pull_request:
+    paths:
+      - 'api/**'
+      - 'database/**'
+      - 'rules-engine/**'
+      - 'buyer-verification/**'
+      - 'mock-services/**'
+      - 'e2e/**'
+      - '.github/workflows/backend.yml'
+  push:
+    branches: [main, backend]
+    paths:
+      - 'api/**'
+      - 'database/**'
+      - 'rules-engine/**'
+      - 'buyer-verification/**'
+      - 'mock-services/**'
+      - 'e2e/**'
+      - '.github/workflows/backend.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '22'
+  # A local, CI-only database user: not a secret.
+  PG_URL: postgres://sfci:sfci-ci-only@localhost:5432/sfci
+
+jobs:
+  packages:
+    name: ${{ matrix.package }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # Packages with no dependencies and no database.
+        package: [rules-engine, buyer-verification, mock-services/vsdc, mock-services/lender, mock-services/zamtel]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Test
+        working-directory: ${{ matrix.package }}
+        run: npm test
+
+  database:
+    name: database
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: sfci
+          POSTGRES_PASSWORD: sfci-ci-only
+          POSTGRES_DB: sfci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U sfci -d sfci"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: database/package-lock.json
+      - name: Install
+        working-directory: database
+        run: npm ci
+      - name: Migrations and seed apply to an empty database
+        working-directory: database
+        run: |
+          DATABASE_URL="$PG_URL" node src/migrate.js
+          DATABASE_URL="$PG_URL" node src/seed.js
+          DATABASE_URL="$PG_URL" node src/migrate.js   # a second run changes nothing
+      - name: Test
+        working-directory: database
+        # npm test reads database/.env; each test file builds and drops its own database next to this one.
+        run: |
+          echo "DATABASE_URL=$PG_URL" > .env
+          npm test
+
+  api:
+    name: api
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: sfci
+          POSTGRES_PASSWORD: sfci-ci-only
+          POSTGRES_DB: sfci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U sfci -d sfci"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            database/package-lock.json
+            api/package-lock.json
+      - name: Install
+        run: |
+          (cd database && npm ci)
+          (cd api && npm ci)
+      - name: Migrate and seed the test database
+        working-directory: database
+        run: |
+          DATABASE_URL="$PG_URL" node src/migrate.js
+          DATABASE_URL="$PG_URL" node src/seed.js
+      - name: Test (including the PostgreSQL tests)
+        working-directory: api
+        env:
+          TEST_DATABASE_URL: ${{ env.PG_URL }}
+        run: npm test
+
+  e2e:
+    name: end to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [packages, database, api]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: sfci
+          POSTGRES_PASSWORD: sfci-ci-only
+          POSTGRES_DB: sfci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U sfci -d sfci"
+          --health-interval 3s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            database/package-lock.json
+            api/package-lock.json
+      - name: Install
+        run: |
+          (cd database && npm ci)
+          (cd api && npm ci)
+      - name: The demo story and side flows over HTTP
+        working-directory: e2e
+        env:
+          TEST_DATABASE_URL: ${{ env.PG_URL }}
+        run: npm test
