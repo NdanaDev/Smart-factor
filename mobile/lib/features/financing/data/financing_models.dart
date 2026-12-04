@@ -348,3 +348,56 @@ class Wallets {
   final Wallet operating;
   final Wallet vat;
 }
+
+/// The VAT section of `GET /insights` (supplier): every figure from the API.
+class VatSummary {
+  const VatSummary({required this.walletBalance, required this.onItsWay, required this.toPay, this.dueBy});
+
+  factory VatSummary.fromApi(Map<String, dynamic> j) => VatSummary(
+        walletBalance: j['vat_wallet'] as String? ?? '0.00',
+        onItsWay: j['on_its_way'] as String? ?? '0.00',
+        toPay: j['to_pay'] as String? ?? '0.00',
+        dueBy: j['due_by'] as String?,
+      );
+
+  /// What is in the restricted VAT wallet now.
+  final String walletBalance;
+
+  /// VAT payments sent but not yet confirmed by Zamtel.
+  final String onItsWay;
+
+  /// VAT set aside that hasn't been paid yet (the oldest allocations first).
+  final String toPay;
+
+  /// When the oldest unpaid allocation is due (the 18th of the next month), or null.
+  final String? dueBy;
+
+  bool get nothingToPay => toPay == '0.00';
+}
+
+/// One VAT payment from the VAT wallet to ZRA (`POST /vat/payments`, SIMULATION).
+class VatPayment {
+  const VatPayment({required this.id, required this.amount, required this.status, this.reference, this.reason});
+
+  factory VatPayment.fromApi(Map<String, dynamic> j) => VatPayment(
+        id: j['payment_id'] as String,
+        amount: j['amount'] as String,
+        status: j['status'] as String,
+        reference: j['reference'] as String?,
+        reason: j['reason'] as String?,
+      );
+
+  final String id;
+  final String amount;
+
+  /// `pending` until Zamtel confirms it, then `completed` or `failed`.
+  final String status;
+  final String? reference;
+  final String? reason;
+
+  String get label => switch (status) {
+        'completed' => 'Paid to ZRA',
+        'failed' => 'Failed',
+        _ => 'On its way',
+      };
+}
