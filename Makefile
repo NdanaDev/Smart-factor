@@ -27,6 +27,15 @@ help: ## Show this help
 	  /^##@/ {printf "\n\033[1m%s\033[0m\n", substr($$0, 5)} \
 	  /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
+.PHONY: start
+start: up web/node_modules ## Database, backend and web app together
+	@echo "Web app: http://localhost:5173  (Ctrl-C stops it; 'make down' stops the rest)"
+	@$(MAKE) --no-print-directory web
+
+web/node_modules: web/package-lock.json
+	cd web && npm ci
+	@touch $@
+
 .PHONY: install
 install: ## Install dependencies (api, database, web, mobile)
 	cd api && npm ci

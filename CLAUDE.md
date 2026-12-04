@@ -17,7 +17,7 @@ Run `ls` first to see what the current checkout has. To read a missing folder wi
 
 ## Commands
 
-A root `Makefile` wraps the common tasks (`make` lists them): `make up` / `down` / `logs` for the Docker stack, `make dev` for the services on the host, `make test-unit`, `test-api`, `test-e2e` (the last two start their own throwaway Postgres; run `make install` first). It needs the combined backend and frontend checkout for all targets.
+A root `Makefile` wraps the common tasks (`make` lists them): `make start` for the database, backend and web app together, `make up` / `down` / `logs` for the Docker stack, `make dev` for the services on the host, `make test-unit`, `test-api`, `test-e2e` (the last two start their own throwaway Postgres; run `make install` first). It needs the combined backend and frontend checkout for all targets.
 
 There is no root package; the commands below run inside each package. Backend packages are plain Node ES modules tested with `node:test` and have no lint step.
 
