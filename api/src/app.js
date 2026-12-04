@@ -1,4 +1,5 @@
 import express from 'express';
+import { cors } from './middleware/cors.js';
 import { requestId } from './middleware/request-id.js';
 import { authenticate } from './middleware/auth.js';
 import { errorHandler, notFoundHandler } from './middleware/errors.js';
@@ -19,6 +20,7 @@ export const API_PREFIX = '/api/v1';
 export function createApp({ config, db = null, fetch = globalThis.fetch, mountPublic = () => {}, mount = () => {} }) {
   const app = express();
   app.disable('x-powered-by');
+  app.use(cors(config.cors ?? {}));
   app.use(requestId);
   // rawBody keeps the exact bytes, so signed callbacks (Zamtel) can be checked.
   app.use(express.json({ limit: '100kb', verify: (req, _res, buf) => { req.rawBody = buf; } }));

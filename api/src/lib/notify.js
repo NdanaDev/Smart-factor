@@ -1,4 +1,4 @@
-import { toKwacha } from '../../../rules-engine/src/index.js';
+import { toKwacha, toNgwee } from '../../../rules-engine/src/index.js';
 
 // In-app notifications (database/migrations/008_notifications.sql). Most come
 // from audit events: lib/audit.js calls fromEvent() in the same transaction as
@@ -13,8 +13,12 @@ export function money(ngwee) {
 }
 
 const reasonOf = (event) => event.payload?.reason ?? '';
+const adjusted = (event) => event.payload?.outcome === 'adjust';
+/** "100000.00" -> "K100,000.00" */
+const kwacha = (amount) => money(toNgwee(String(amount ?? '0')));
 
-// who: 'supplier' | 'buyer' | 'role'; text(ctx, event) -> { title, body }
+// who: 'supplier' | 'buyer' | 'role' | 'vat_payer' | 'wallet_owner' | 'account_owner';
+// text(ctx, event) -> { title, body }; when(event), if given, must be true for the rule to apply.
 const RULES = {
   invoice_verified: [
     { who: 'buyer', kind: 'invoice_to_review', text: (c) => ({ title: `${c.supplier_name} sent invoice ${c.number}`, body: `${money(c.total_ngwee)}. Review it and confirm delivery.` }) },
@@ -56,6 +60,28 @@ const RULES = {
   invoice_frozen: [
     { who: 'supplier', kind: 'invoice_on_hold', text: (c) => ({ title: `${c.number} is on hold`, body: 'A credit note was issued after financing. ZRA will review it.' }) },
   ],
+  // The review also writes invoice_unfrozen in the same transaction; this one event carries the outcome.
+  credit_note_review_decided: [
+    { who: 'supplier', kind: 'invoice_released', text: (c, e) => ({
+      title: `${c.number} is no longer on hold`,
+      body: adjusted(e)
+        ? `ZRA reviewed the credit note. The buyer now pays ${kwacha(e.payload.payable)} instead of ${kwacha(e.payload.invoice_total)}.`
+        : 'ZRA reviewed the credit note. Financing continues as invoiced.',
+    }) },
+    { who: 'buyer', kind: 'invoice_adjusted', when: adjusted, text: (c, e) => ({
+      title: `${c.number} was reduced by a credit note`,
+      body: `You now pay ${c.supplier_name} ${kwacha(e.payload.payable)} instead of ${kwacha(e.payload.invoice_total)}.`,
+    }) },
+  ],
+  payout_hold_released: [
+    { who: 'wallet_owner', kind: 'payout_hold_released', text: (_c, e) => ({ title: 'Your new payout wallet is confirmed', body: `Payouts to ${e.payload?.wallet} go ahead now, including any that were waiting.` }) },
+  ],
+  account_suspended: [
+    { who: 'account_owner', kind: 'account_suspended', text: (_c, e) => ({ title: 'Your account was suspended', body: reasonOf(e) }) },
+  ],
+  account_reactivated: [
+    { who: 'account_owner', kind: 'account_reactivated', text: () => ({ title: 'Your account is active again', body: 'You can sign in and use Smart-Factor as before.' }) },
+  ],
   financing_overdue: [
     { who: 'buyer', kind: 'payment_overdue', text: (c) => ({ title: `Payment for ${c.number} is overdue`, body: `${money(c.total_ngwee)} was due ${c.due_date}. Please pay as soon as you can.` }) },
     { who: 'supplier', kind: 'payment_overdue', text: (c) => ({ title: `${c.buyer_name} has not paid ${c.number} yet`, body: `It was due ${c.due_date}. Zamtel is following up.` }) },
@@ -92,6 +118,14 @@ export function createNotifier() {
       const { rows: [p] } = await client.query('SELECT business_id FROM vat_payments WHERE id = $1', [event.payload?.payment_id]);
       return p ? { business: p.business_id } : null;
     }
+    if (who === 'wallet_owner') {
+      const { rows: [w] } = await client.query('SELECT business_id FROM wallets WHERE id = $1', [event.payload?.wallet_id]);
+      return w?.business_id ? { business: w.business_id } : null;
+    }
+    if (who === 'account_owner') {
+      const { rows: [u] } = await client.query('SELECT business_id FROM users WHERE id = $1', [event.payload?.user_id]);
+      return u?.business_id ? { business: u.business_id } : null;
+    }
     return null;
   }
 
@@ -111,6 +145,7 @@ export function createNotifier() {
       if (!rules) return;
       const ctx = await context(client, event);
       for (const rule of rules) {
+        if (rule.when && !rule.when(event)) continue;
         const to = await recipient(client, rule.who, ctx, event);
         if (!to) continue;
         const { title, body } = rule.text(ctx ?? {}, event);
