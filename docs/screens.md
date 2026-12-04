@@ -1,6 +1,6 @@
 # Screens guide
 
-Every screen in Smart-Factor, what it's for and how it works today: the **phone app** (`mobile/`, suppliers and buyers) and the **web dashboards** (`web/`, Zamtel-Admin and ZRA-Admin). Use it to demo, to test, or to find your way around.
+Every screen in Smart-Factor, what it's for and how it works today (what is still missing, and how things should work: [status.md](status.md)): the **phone app** (`mobile/`, suppliers and buyers) and the **web dashboards** (`web/`, Zamtel-Admin and ZRA-Admin). Use it to demo, to test, or to find your way around.
 
 > **Everything behind these screens is a SIMULATION:** the ZRA VSDC, the licensed financing partner (lender) and Zamtel Money. Every screen that shows simulated data carries a **SIMULATION** badge. No real money, taxpayer data or credentials.
 
