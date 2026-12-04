@@ -125,6 +125,10 @@ void main() {
     await launch(tester);
     await tester.tap(find.text('I already have an account'));
     await tester.pumpAndSettle();
+    expect(find.text('Phone number'), findsOneWidget);   // phone first; email is an option
+    await tester.tap(find.text('Use email instead'));
+    await tester.pumpAndSettle();
+    expect(find.text('Email'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('identifier')), 'nobody@example.test');
     await typePin(tester, '4821');
     expect(find.text('The phone number, email or PIN is wrong'), findsOneWidget);
