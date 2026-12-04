@@ -10,15 +10,15 @@ The backend from the `backend` branch of [`NdanaDev/Smart-factor`](https://githu
 
 | What | URL |
 | --- | --- |
-| API base (use this in the app) | `https://<service>.onrender.com/api/v1`: filled in once the new service is created |
-| Health check | `https://<service>.onrender.com/api/v1/health` |
+| API base (use this in the app) | `https://smart-factor-backend-oqeo.onrender.com/api/v1` |
+| Health check | `https://smart-factor-backend-oqeo.onrender.com/api/v1/health` |
 
 The health check returns `"status": "ok"`. It also reports whether the database and the three mock services answer.
 
 Run the app against it:
 
 ```bash
-flutter run --dart-define=API_BASE_URL=https://<service>.onrender.com/api/v1
+flutter run --dart-define=API_BASE_URL=https://smart-factor-backend-oqeo.onrender.com/api/v1
 ```
 
 ## What runs where
