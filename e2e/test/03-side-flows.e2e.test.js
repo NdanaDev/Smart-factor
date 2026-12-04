@@ -161,6 +161,41 @@ describe('side flows', { skip }, () => {
     });
   });
 
-  test.todo('dashboards are labelled as estimates (GET /insights, #52)');
+  describe('insights', () => {
+    // FR-K-007/008/009: every figure says whether it is an estimate, every hint says why,
+    // and nothing reads as a guarantee. Amounts aren't checked here (an external stack may hold other data).
+    const labelled = (section, name) => assert.equal(typeof section?.estimate, 'boolean', `${name}.estimate`);
+    const explained = (hints) => {
+      for (const h of hints) {
+        assert.equal(typeof h.estimate, 'boolean', `${h.code}.estimate`);
+        assert.ok(Array.isArray(h.because) && h.because.length > 0 && h.because.every((b) => typeof b === 'string' && b), `${h.code}.because`);
+      }
+    };
+
+    test("the supplier's dashboard: forecasts are estimates, records are not, every hint says why", async () => {
+      const s = await c.ok('GET', '/insights', 200, { token: as.kafue.token });
+      assert.deepEqual([s.role, s.simulated], ['supplier', true]);
+      assert.match(s.note, /not guarantees/);
+      for (const name of ['receivables', 'expected_receipts', 'cash', 'vat', 'financing']) labelled(s[name], name);
+      assert.deepEqual([s.expected_receipts.estimate, s.cash.estimate, s.financing.estimate], [true, true, true]);
+      assert.deepEqual([s.receivables.estimate, s.vat.estimate], [false, false]);
+      explained(s.hints);
+      const disputed = s.hints.find((h) => h.code === 'DISPUTED');
+      assert.ok(disputed, 'the dispute on ZRA-MK-000125 shows as a hint');
+      assert.equal(disputed.estimate, false);
+    });
+
+    test("the buyer's dashboard: what they committed to, with hints that say why", async () => {
+      const b = await c.ok('GET', '/insights', 200, { token: as.lusaka });
+      assert.deepEqual([b.role, b.simulated], ['buyer', true]);
+      for (const name of ['payables', 'due']) labelled(b[name], name);
+      explained(b.hints);
+      assert.ok(b.hints.some((h) => h.code === 'INVOICES_TO_REVIEW'), 'ZRA-MK-000127 waits for the buyer');
+    });
+
+    test('admins have no business dashboard here', async () => {
+      assert.equal((await c.call('GET', '/insights', { token: as.zra })).status, 403);
+    });
+  });
   test.todo('the assistant refuses to approve, pay or decide tax (not built: needs a team decision)');
 });
