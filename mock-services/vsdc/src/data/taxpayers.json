@@ -1,0 +1,7 @@
+[
+  { "tpin": "1000000001", "name": "Kafue Demo Supplies Ltd", "role": "supplier", "compliant": true },
+  { "tpin": "1000000002", "name": "Lusaka Demo Holdings Plc", "role": "buyer", "compliant": true },
+  { "tpin": "1000000003", "name": "Ndola Demo Engineering Ltd", "role": "supplier", "compliant": true },
+  { "tpin": "1000000004", "name": "Kitwe Demo Mining Services Ltd", "role": "buyer", "compliant": true },
+  { "tpin": "1000000009", "name": "Kabwe Demo Traders Ltd", "role": "buyer", "compliant": false }
+]

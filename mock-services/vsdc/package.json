@@ -1,0 +1,14 @@
+{
+  "name": "smart-factor-mock-vsdc",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SIMULATION of the ZRA VSDC Smart Invoice API for the Smart-Factor prototype (module 2)",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  }
+}

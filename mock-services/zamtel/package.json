@@ -1,0 +1,14 @@
+{
+  "name": "smart-factor-mock-zamtel",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SIMULATION of Zamtel Money (wallets, escrow, payouts, collections, callbacks) for the Smart-Factor prototype (module 3)",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  }
+}
