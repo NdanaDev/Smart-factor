@@ -108,7 +108,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
                   const SizedBox(height: 6),
                   Text(match.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
-                  Row(children: [
+                  Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 4, runSpacing: 4, children: [
                     SubText('TPIN ${match.tpin} · '),
                     StatusChip.compliance(match.compliant ? 'compliant' : 'non_compliant'),
                   ]),
