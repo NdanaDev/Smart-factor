@@ -5,6 +5,7 @@ import '../../../core/widgets/app_banner.dart';
 import '../../buyer/data/buyer_invoice.dart' show formatKwacha;
 import '../data/financing_models.dart';
 import '../data/financing_service.dart';
+import 'payout_wallet_screen.dart';
 import 'vat_payment_screen.dart';
 
 /// The supplier's two Zamtel Money wallets, kept visibly separate
@@ -47,6 +48,24 @@ class _WalletsTabState extends State<WalletsTab> {
             onRefresh: _refresh,
             child: ListView(padding: const EdgeInsets.all(16), children: [
               WalletCard.operating(w.operating),
+              if (w.operating.held) ...[
+                const SizedBox(height: 8),
+                AppBanner.text(
+                  'Payouts to this wallet are on hold until Zamtel confirms your wallet change. Nothing is lost: '
+                  'they wait in the Zamtel escrow.',
+                  kind: BannerKind.hold,
+                ),
+              ],
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.swap_horiz, size: 18),
+                label: const Text('Change payout wallet'),
+                onPressed: () async {
+                  await Navigator.of(context).push(MaterialPageRoute(
+                      builder: (_) => PayoutWalletScreen(service: widget.service, current: w.operating.isOpen ? w.operating : null)));
+                  if (mounted) await _refresh();
+                },
+              ),
               const SizedBox(height: 8),
               _History(wallet: w.operating),
               const SizedBox(height: 20),

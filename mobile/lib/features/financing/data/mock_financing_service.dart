@@ -13,6 +13,8 @@ class MockFinancingService implements FinancingService {
   Financing? _financing;
   final List<VatPayment> _vatPayments = [];
   final Map<String, VatPayment> _vatByKey = {};
+  String? _payoutWallet;
+  bool _payoutHeld = false;
 
   static const _quote = FinancingQuote(
     markId: 'ZRA-MK-000123',
@@ -90,7 +92,8 @@ class MockFinancingService implements FinancingService {
     final open = _financing != null;
     return Wallets(
       operating: Wallet(
-        number: open ? 'ZM-WAL-260977123456' : null,
+        number: open ? (_payoutWallet ?? 'ZM-WAL-260977123456') : _payoutWallet,
+        status: _payoutHeld ? 'held' : 'active',
         balance: open ? '64000.00' : '0.00',
         transactions: open
             ? const [WalletTransaction(direction: 'credit', amount: '64000.00', purpose: 'advance_operating', markId: 'ZRA-MK-000123')]
@@ -137,4 +140,31 @@ class MockFinancingService implements FinancingService {
 
   @override
   Future<List<VatPayment>> vatPayments() async => List.unmodifiable(_vatPayments);
+
+  /// SIMULATION: every step-up code is 123456.
+  @override
+  Future<PayoutCode> sendPayoutCode() async => const PayoutCode(devCode: '123456', expiresIn: 600);
+
+  /// SIMULATION: with an advance out (a payment due), the new wallet is held, as the API does.
+  @override
+  Future<PayoutWalletChange> changePayoutWallet(String walletNumber, String code) async {
+    if (code.trim() != '123456') throw FinancingException('That code is not right', code: 'CODE_INVALID');
+    final digits = walletNumber.replaceAll(RegExp(r'\D'), '');
+    if (!RegExp(r'^(0|260)?9[5-7]\d{7}$').hasMatch(digits)) {
+      throw FinancingException('Enter a Zamtel Money number, like 0957123456', code: 'VALIDATION_FAILED');
+    }
+    final ref = 'ZM-WAL-260${digits.substring(digits.length - 9)}';
+    if (ref == (_payoutWallet ?? 'ZM-WAL-260977123456')) {
+      throw FinancingException('That is already your payout wallet', code: 'SAME_WALLET');
+    }
+    _payoutWallet = ref;
+    _payoutHeld = _financing != null;
+    return PayoutWalletChange(
+      wallet: ref,
+      held: _payoutHeld,
+      message: _payoutHeld
+          ? 'Your payout wallet is changed. Payouts are held until Zamtel confirms the change, because a payment is due soon'
+          : 'Your payout wallet is changed',
+    );
+  }
 }

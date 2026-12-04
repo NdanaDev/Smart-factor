@@ -67,6 +67,15 @@ class HttpFinancingService implements FinancingService {
         return (page['items'] as List).cast<Map<String, dynamic>>().map(VatPayment.fromApi).toList();
       });
 
+  @override
+  Future<PayoutCode> sendPayoutCode() =>
+      _call(() async => PayoutCode.fromApi(await _client.post('/wallets/payout/code', bearer: await _token(), body: const {})));
+
+  @override
+  Future<PayoutWalletChange> changePayoutWallet(String walletNumber, String code) => _call(() async =>
+      PayoutWalletChange.fromApi(await _client.put('/wallets/payout',
+          bearer: await _token(), body: {'wallet_number': walletNumber.trim(), 'otp': code.trim()})));
+
   /// API errors already carry a plain-language message; screens show it as is.
   Future<T> _call<T>(Future<T> Function() request) async {
     try {
