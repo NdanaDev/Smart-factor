@@ -172,6 +172,15 @@ describe('credit-note review (PostgreSQL)', { skip: url ? false : 'set TEST_DATA
       const { rows: [flag] } = await w.sql("SELECT status, outcome, notes FROM flags WHERE rule_code = 'CREDIT_NOTE_AFTER_ADVANCE'");
       assert.deepEqual(flag, { status: 'resolved', outcome: 'Adjusted: the buyer pays K58000.00', notes: 'Returned goods confirmed with both parties' });
       assert.equal((await w.call('GET', '/admin/zra/credit-note-reviews', w.as.zra)).body.items.length, 0);
+
+      // One notice each: the supplier hears the hold is over, the buyer hears they now pay less.
+      const notices = (await w.sql(
+        `SELECT b.tpin, n.kind, n.title, n.body FROM notifications n JOIN businesses b ON b.id = n.recipient_business
+          WHERE n.kind IN ('invoice_released', 'invoice_adjusted') ORDER BY n.kind`)).rows;
+      assert.deepEqual(notices.map((n) => [n.tpin, n.kind]), [['1000000002', 'invoice_adjusted'], ['1000000001', 'invoice_released']]);
+      assert.match(notices[0].body, /^You now pay .+ K58,000\.00 instead of K69,600\.00\.$/);
+      assert.equal(notices[1].body, 'ZRA reviewed the credit note. The buyer now pays K58,000.00 instead of K69,600.00.');
+      assert.equal((await w.sql("SELECT count(*)::int AS n FROM notifications WHERE kind = 'invoice_released'")).rows[0].n, 1);
       assert.equal((await w.call('POST', `/admin/zra/credit-note-reviews/${MARK}`, w.as.zra, { outcome: 'continue', reason: 'again' })).body.error.code, 'NOT_FROZEN');
     });
 
@@ -228,6 +237,10 @@ describe('credit-note review (PostgreSQL)', { skip: url ? false : 'set TEST_DATA
       assert.deepEqual(await w.state(), { status: 'settled', state: 'settled' });
       const { rows: [flag] } = await w.sql("SELECT outcome FROM flags WHERE rule_code = 'CREDIT_NOTE_AFTER_ADVANCE'");
       assert.equal(flag.outcome, 'Continue as invoiced');
+      // Nothing changes for the buyer, so only the supplier is told.
+      assert.deepEqual((await w.sql(
+        "SELECT kind, body FROM notifications WHERE kind IN ('invoice_released', 'invoice_adjusted')")).rows,
+        [{ kind: 'invoice_released', body: 'ZRA reviewed the credit note. Financing continues as invoiced.' }]);
       assert.deepEqual((await w.sql('SELECT * FROM audit_first_break()')).rows, []);
     });
   });

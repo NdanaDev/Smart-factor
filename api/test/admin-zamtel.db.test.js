@@ -251,6 +251,16 @@ describe('Zamtel-Admin (PostgreSQL)', { skip: url ? false : 'set TEST_DATABASE_U
       const events = (await sql("SELECT event_type, payload FROM audit_events WHERE event_type IN ('account_suspended', 'account_reactivated') ORDER BY event_id")).rows;
       assert.deepEqual(events.map((e) => [e.event_type, e.payload.reason]),
         [['account_suspended', 'Wallet fraud report'], ['account_reactivated', 'Cleared after review']]);
+
+      // Both reach the account's business; the suspension notice says why.
+      const notices = (await sql(
+        `SELECT kind, title, body FROM notifications
+          WHERE recipient_business = (SELECT business_id FROM users WHERE id = $1)
+            AND kind IN ('account_suspended', 'account_reactivated') ORDER BY created_at, id`, [id])).rows;
+      assert.deepEqual(notices.map((n) => [n.kind, n.title, n.body]), [
+        ['account_suspended', 'Your account was suspended', 'Wallet fraud report'],
+        ['account_reactivated', 'Your account is active again', 'You can sign in and use Smart-Factor as before.'],
+      ]);
     });
 
     test('admins and unfinished sign-ups can not be changed here', async () => {

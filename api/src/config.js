@@ -23,6 +23,11 @@ export function loadConfig(env = process.env) {
       zamtel: env.ZAMTEL_URL || null,
     }),
     serviceTimeoutMs: toPositiveInt(env.SERVICE_TIMEOUT_MS, 5000),
+    // Browser origins allowed to call the API (web screens). Local dev servers are allowed outside production.
+    cors: Object.freeze({
+      origins: Object.freeze(toOrigins(env.CORS_ORIGINS)),
+      allowLocal: !production,
+    }),
     // Checks the signature on Zamtel callbacks. Without it, callbacks are refused.
     zamtelCallbackSecret: env.ZAMTEL_CALLBACK_SECRET || null,
     // FR-I-006: an invoice is flagged for review when it is far above the supplier's usual invoices.
@@ -64,6 +69,18 @@ function toPort(value, fallback) {
   const port = Number(value);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`PORT must be 1-65535, got ${value}`);
   return port;
+}
+
+function toOrigins(value) {
+  if (!value) return [];
+  return value.split(',').map((s) => s.trim()).filter(Boolean).map((origin) => {
+    let parsed;
+    try { parsed = new URL(origin); } catch { parsed = null; }
+    if (!parsed || !/^https?:$/.test(parsed.protocol) || parsed.origin !== origin) {
+      throw new Error(`CORS_ORIGINS entries must be origins like https://admin.example.com, got ${origin}`);
+    }
+    return origin;
+  });
 }
 
 function toAmount(value, fallback) {

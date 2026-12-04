@@ -26,6 +26,7 @@ For a database, start Ephraim's PostgreSQL first (`cd database && npm run db:up 
 
 | Piece | File | What it does |
 | --- | --- | --- |
+| CORS | `src/middleware/cors.js` | Lets web screens on another origin call the API. Origins in `CORS_ORIGINS` (comma-separated) get CORS headers and preflight answers; outside production, `http://localhost:<port>` and `http://127.0.0.1:<port>` are also allowed, so `flutter run -d chrome` works on any port. Tokens go in the `Authorization` header, so credentials (cookies) are never allowed. `X-Request-Id` is exposed to the page |
 | Request ID | `src/middleware/request-id.js` | `X-Request-Id` on every response, for logs and audit events |
 | Auth | `src/middleware/auth.js` | `authenticate` verifies the session token (HS256) and sets `req.user = { id, businessId, role }`. Tokens are issued by the auth routes (Ephraim). With a database it also looks the account up on every request: a suspended account gets `403 ACCOUNT_SUSPENDED` at once, even with an access token issued before the suspension, and a token for an account that no longer exists gets `401` (FR-A-007) |
 | Roles | `src/middleware/auth.js` | `requireRole('buyer')`, `requireRole('zamtel_admin', 'zra_admin')`; anything else gets `403 FORBIDDEN` |
@@ -230,6 +231,9 @@ They are made from audit events: `lib/audit.js` calls `lib/notify.js` after each
 | `financing_approved`, `financing_declined`, `financing_referred`, `financing_failed` | supplier | `financing_approved`, `financing_declined`, `financing_under_review`, `financing_failed` |
 | `advance_paid`, `payment_received`, `invoice_frozen`, `vat_paid` | supplier | `advance_paid`, `buyer_paid`, `invoice_on_hold`, `vat_paid` |
 | `settled`, `financing_overdue` | supplier and buyer | `settled`, `payment_overdue` |
+| `credit_note_review_decided` | supplier; also the buyer when the amount was adjusted | `invoice_released`; buyer `invoice_adjusted` (the new amount to pay) |
+| `payout_hold_released` | the wallet's supplier | `payout_hold_released` |
+| `account_suspended`, `account_reactivated` | the account's business | `account_suspended` (body is the reason), `account_reactivated` |
 | `flag_raised` | the flag's admin role | `flag_raised` |
 
 The lender is never named (TD-04). To notify about a new event, add a rule there.

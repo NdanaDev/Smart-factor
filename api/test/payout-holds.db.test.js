@@ -178,6 +178,14 @@ describe('payout holds (PostgreSQL)', { skip: url ? false : 'set TEST_DATABASE_U
       assert.equal((await call('GET', '/supplier/dashboard', as.kafue)).body.payout_hold, false);
     });
 
+    test('the supplier is told their new payout wallet is confirmed', async () => {
+      const { items } = (await call('GET', '/notifications?limit=100', as.kafue)).body;
+      const released = items.filter((n) => n.kind === 'payout_hold_released');
+      assert.equal(released.length, 1);
+      assert.equal(released[0].title, 'Your new payout wallet is confirmed');
+      assert.match(released[0].body, /^Payouts to ZM-WAL-\d+ go ahead now/);
+    });
+
     test('released once; nothing is held any more', async () => {
       assert.equal((await call('POST', `/admin/payout-holds/${ids.wallet}/release`, as.zamtel, { reason: 'again' })).body.error.code, 'NOT_HELD');
       assert.deepEqual((await call('GET', '/admin/payout-holds', as.zamtel)).body.items, []);
