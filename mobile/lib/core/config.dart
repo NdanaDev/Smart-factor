@@ -17,5 +17,7 @@ class AppConfig {
       String.fromEnvironment('API_BASE_URL', defaultValue: 'http://localhost:4000/api/v1');
 
   /// How long to wait for the API before showing a "can't reach" error.
-  static const Duration apiTimeout = Duration(seconds: 15);
+  /// 60 s by default: the free Render server sleeps when idle and takes up to
+  /// about 50 s to wake on the first request. Override with --dart-define=API_TIMEOUT_SECONDS=15.
+  static const Duration apiTimeout = Duration(seconds: int.fromEnvironment('API_TIMEOUT_SECONDS', defaultValue: 60));
 }
