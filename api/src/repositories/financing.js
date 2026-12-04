@@ -200,5 +200,48 @@ export function createFinancingRepository({ db }) {
       all(runner,
         `SELECT provider_ref, amount_ngwee::text AS amount_ngwee, received_at
            FROM collections WHERE financing_id = $1 ORDER BY received_at`, [financingId]),
+
+    // ------------------------------------------------- payment requests (010)
+
+    paymentRequestByKey: (client, key) =>
+      one(client,
+        `SELECT id, financing_id, status, amount_ngwee::text AS amount_ngwee, provider_ref
+           FROM payment_requests WHERE idempotency_key = $1`, [key]),
+
+    /** The pending request for a financing, with how long ago it was made. */
+    pendingPaymentRequest: (client, financingId) =>
+      one(client,
+        `SELECT id, provider_ref, created_at, extract(epoch FROM now() - created_at) AS age_seconds
+           FROM payment_requests WHERE financing_id = $1 AND status = 'pending'`, [financingId]),
+
+    insertPaymentRequest: (client, { financingId, userId, key, amountNgwee }) =>
+      one(client,
+        `INSERT INTO payment_requests (financing_id, requested_by, idempotency_key, amount_ngwee)
+         VALUES ($1, $2, $3, $4) RETURNING id, financing_id, status, amount_ngwee::text AS amount_ngwee, provider_ref`,
+        [financingId, userId, key, amountNgwee]),
+
+    /** Moves a request on; a request that already ended stays as it is. */
+    endPaymentRequest: (runner, id, status) =>
+      runner.query("UPDATE payment_requests SET status = $2 WHERE id = $1 AND status = 'pending'", [id, status]),
+
+    setPaymentRequestRef: (runner, id, providerRef) =>
+      runner.query('UPDATE payment_requests SET provider_ref = $2 WHERE id = $1 AND provider_ref IS NULL', [id, providerRef]),
+
+    /** A collection was recorded: the request with its reference, else the pending one, is received. */
+    paymentReceived: async (client, financingId, providerRef) => {
+      const byRef = await client.query(
+        "UPDATE payment_requests SET status = 'received' WHERE provider_ref = $1 AND status IN ('pending', 'expired')", [providerRef]);
+      if (byRef.rowCount) return;
+      await client.query(
+        "UPDATE payment_requests SET status = 'received', provider_ref = $2 WHERE financing_id = $1 AND status = 'pending'",
+        [financingId, providerRef]);
+    },
+
+    /** Money Zamtel received that can't be applied. Returns its id, or null for a repeated callback. */
+    insertUnmatched: async (client, { providerRef, markId, financingId, payerTpin, amountNgwee, reason, event, receivedAt }) =>
+      (await one(client,
+        `INSERT INTO unmatched_collections (provider_ref, mark_id, financing_id, payer_tpin, amount_ngwee, reason, event, received_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (provider_ref) DO NOTHING RETURNING id`,
+        [providerRef, markId, financingId, payerTpin, amountNgwee, reason, event, receivedAt]))?.id ?? null,
   };
 }
