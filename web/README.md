@@ -15,7 +15,7 @@ cp .env.example .env      # optional: VITE_API_TARGET if the API isn't on http:/
 npm run dev               # http://localhost:5173
 ```
 
-The dev server proxies `/api/v1` to the API, so the browser sees one origin and the API needs no CORS settings. To use the deployed backend instead: `VITE_API_TARGET=https://smart-factor-backend.onrender.com npm run dev`.
+The dev server proxies `/api/v1` to the API, so the browser sees one origin and the API needs no CORS settings. To use the deployed backend instead: `VITE_API_TARGET=https://smart-factor-backend-oqeo.onrender.com npm run dev`.
 
 ```bash
 npm run typecheck
