@@ -6,7 +6,8 @@ import '../data/auth_controller.dart';
 import 'signup_email_screen.dart';
 import 'signup_flow.dart';
 
-/// Login for all four roles: phone number or email, then the PIN.
+/// Login for all four roles: the phone number (the default), or the email as
+/// an option, then the PIN.
 /// The session carries the role, and the app opens that role's home.
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.notice});
@@ -21,6 +22,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _identifier = TextEditingController();
   String _pin = '';
+  bool _useEmail = false;
   String? _error;
   bool _busy = false;
 
@@ -39,6 +41,14 @@ class _LoginScreenState extends State<LoginScreen> {
     if (_pin.length == 4) _login();
   }
 
+  void _switchIdentifier() {
+    setState(() {
+      _useEmail = !_useEmail;
+      _identifier.clear();
+      _error = null;
+    });
+  }
+
   void _backspace() {
     if (_pin.isEmpty) return;
     setState(() => _pin = _pin.substring(0, _pin.length - 1));
@@ -47,7 +57,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Future<void> _login() async {
     if (_identifier.text.trim().isEmpty) {
       return setState(() {
-        _error = 'Enter your phone number or email first';
+        _error = _useEmail ? 'Enter your email first' : 'Enter your phone number first';
         _pin = '';
       });
     }
@@ -98,11 +108,21 @@ class _LoginScreenState extends State<LoginScreen> {
                     TextField(
                       key: const Key('identifier'),
                       controller: _identifier,
-                      keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.email, AutofillHints.telephoneNumber],
+                      keyboardType: _useEmail ? TextInputType.emailAddress : TextInputType.phone,
+                      autofillHints: [_useEmail ? AutofillHints.email : AutofillHints.telephoneNumber],
                       autocorrect: false,
                       enabled: !_busy,
-                      decoration: const InputDecoration(labelText: 'Phone or email', hintText: '0977 123 456'),
+                      decoration: InputDecoration(
+                        labelText: _useEmail ? 'Email' : 'Phone number',
+                        hintText: _useEmail ? 'you@business.co.zm' : '0977 123 456',
+                      ),
+                    ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: _busy ? null : _switchIdentifier,
+                        child: Text(_useEmail ? 'Use phone number instead' : 'Use email instead'),
+                      ),
                     ),
                     const SizedBox(height: 16),
                     const SubText('Enter your PIN', align: TextAlign.center),
@@ -116,7 +136,8 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 12),
                     PinKeypad(onDigit: _digit, onBackspace: _backspace, enabled: !_busy),
                     const SizedBox(height: 4),
-                    TextButton(onPressed: _busy ? null : _createAccount, child: const Text('New here? Create an account')),
+                    TextButton(
+                        onPressed: _busy ? null : _createAccount, child: const Text('New here? Create an account')),
                   ],
                 ),
               ),
