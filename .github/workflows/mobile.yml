@@ -1,0 +1,48 @@
+# CI for the Flutter app (mobile/): analyse and test on every pull request and
+# on pushes to frontend and main. Uses the mocks only; no backend or secrets.
+name: Mobile
+
+on:
+  pull_request:
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/mobile.yml'
+  push:
+    branches: [main, frontend]
+    paths:
+      - 'mobile/**'
+      - '.github/workflows/mobile.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Analyse and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Dependencies
+        run: flutter pub get
+
+      - name: Analyse
+        # Lint notes (info) are reported but don't fail the build; warnings and errors do.
+        run: flutter analyze --no-fatal-infos
+
+      - name: Test
+        run: flutter test

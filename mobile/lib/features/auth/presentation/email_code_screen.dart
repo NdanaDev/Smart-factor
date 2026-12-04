@@ -108,8 +108,9 @@ class _EmailCodeScreenState extends State<EmailCodeScreen> {
           ),
           CodeBoxes(controller: _code, onCompleted: (_) => _verify(), hasError: _error != null),
           ErrorText(_error, align: TextAlign.center),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          Wrap(
+            alignment: WrapAlignment.center,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               const Text("Didn't get it? ", style: TextStyle(color: AppColors.muted)),
               _wait > 0

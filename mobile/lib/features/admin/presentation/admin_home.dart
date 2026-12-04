@@ -113,8 +113,11 @@ class _SideMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    // Material, not a coloured Container: the menu items paint their selected
+    // highlight and tap ripple on it, so they stay visible.
+    return SizedBox(
       width: 230,
+      child: Material(
       color: const Color(0xFFFAFAFA),
       child: SafeArea(
         child: ListView(
@@ -144,6 +147,7 @@ class _SideMenu extends StatelessWidget {
               ),
           ],
         ),
+      ),
       ),
     );
   }

@@ -147,6 +147,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AdminHome), findsOneWidget);
+    // On a phone the menu, with the role name, is folded into the drawer: open it.
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
     expect(find.text('Zamtel-Admin'), findsWidgets);
   });
 
