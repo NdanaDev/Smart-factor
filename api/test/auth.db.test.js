@@ -1,10 +1,10 @@
 // Slice 1 end to end: sign-up and sign-in on real PostgreSQL + the mock VSDC.
-// Runs only when TEST_DATABASE_URL points at a migrated and seeded database
-// (see api/README.md, "Database tests"). Test users use @auth.test emails.
+// Runs only when TEST_DATABASE_URL is set (see api/README.md, "Database tests"), on a
+// throwaway database: who already holds a business decides whether a sign-up can claim it,
+// so other test files' users must not be there.
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
-import pg from 'pg';
 import { createApp as createVsdcMock } from '../../mock-services/vsdc/src/app.js';
 import { createDb } from '../src/lib/db.js';
 import { buildServices, mountProtectedRoutes, mountPublicRoutes } from '../src/routes/index.js';
@@ -25,19 +25,19 @@ function outbox() {
 }
 
 describe('sign-up and sign-in (PostgreSQL)', { skip: url ? false : 'set TEST_DATABASE_URL to run' }, () => {
-  let sql, db, vsdc, api, box, devApi;
+  let fresh, sql, db, vsdc, api, box, devApi;
 
   before(async () => {
-    sql = new pg.Client({ connectionString: url });
-    await sql.connect();
-    await sql.query("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE email LIKE '%@auth.test' OR role IN ('zamtel_admin', 'zra_admin'))");
-    await sql.query("DELETE FROM otp_codes WHERE user_id IN (SELECT id FROM users WHERE email LIKE '%@auth.test' OR role IN ('zamtel_admin', 'zra_admin'))");
-    await sql.query("DELETE FROM users WHERE email LIKE '%@auth.test'");
-    await sql.query("UPDATE users SET status = 'pending', pin_hash = NULL, email_verified_at = NULL, failed_pin_attempts = 0, locked_until = NULL WHERE role IN ('zamtel_admin', 'zra_admin')");
+    process.env.DATABASE_URL = url;
+    const { freshDatabase } = await import('../../database/support/fresh-db.js');
+    fresh = await freshDatabase();
+    sql = fresh.client;
+    const freshUrl = new URL(url);
+    freshUrl.pathname = `/${(await sql.query('SELECT current_database() AS d')).rows[0].d}`;
 
     vsdc = createServer(createVsdcMock({ slowMs: 50 }));
     await new Promise((resolve) => vsdc.listen(0, resolve));
-    db = createDb({ connectionString: url });
+    db = createDb({ connectionString: freshUrl.toString() });
     box = outbox();
 
     const appWith = ({ devCodes = false } = {}) => {
@@ -58,10 +58,19 @@ describe('sign-up and sign-in (PostgreSQL)', { skip: url ? false : 'set TEST_DAT
     await devApi?.close();
     await new Promise((resolve) => vsdc?.close(resolve));
     await db?.close();
-    await sql?.end();
+    await fresh?.drop();
   });
 
   const post = (path, body, token, app = api) => app.request('POST', `/api/v1${path}`, { body, token });
+
+  // The mock VSDC has only two supplier TPINs and a business takes one self sign-up, so tests that
+  // just need some supplier account remove the previous one on Ndola's TPIN first.
+  const freeNdola = async () => {
+    const owners = "SELECT u.id FROM users u JOIN businesses b ON b.id = u.business_id WHERE b.tpin = '1000000003'";
+    await sql.query(`DELETE FROM sessions WHERE user_id IN (${owners})`);
+    await sql.query(`DELETE FROM otp_codes WHERE user_id IN (${owners})`);
+    await sql.query(`DELETE FROM users WHERE id IN (${owners})`);
+  };
 
   /** Runs sign-up up to (not including) `stopBefore`. Returns what later steps need. */
   async function signUp({ email, role = 'supplier', phone, tpin, pin = '2580', stopBefore = null }) {
@@ -260,6 +269,54 @@ describe('sign-up and sign-in (PostgreSQL)', { skip: url ? false : 'set TEST_DAT
     });
   });
 
+  describe('one business, one self sign-up', () => {
+    // A TPIN is printed on every invoice, so knowing one must not be enough to join a business.
+    const confirm = (tpin, signup) => post('/auth/business/confirm', { tpin }, signup);
+    const businessOf = async (email) => (await sql.query('SELECT business_id FROM users WHERE email = $1', [email])).rows[0].business_id;
+    // updated_at is set by a trigger, so it is switched off to make a sign-up look old.
+    const age = async (email, minutes) => {
+      await sql.query('ALTER TABLE users DISABLE TRIGGER users_updated_at');
+      try {
+        await sql.query(`UPDATE users SET updated_at = now() - make_interval(mins => $2) WHERE email = $1`, [email, minutes]);
+      } finally {
+        await sql.query('ALTER TABLE users ENABLE TRIGGER users_updated_at');
+      }
+    };
+
+    test('a business that already has an account is refused, and the newcomer is not attached', async () => {
+      // Kafue's TPIN belongs to the account made in "supplier sign-up, step by step".
+      const out = await signUp({ email: 'intruder@auth.test', phone: '0966000011', tpin: '1000000001', stopBefore: 'business' });
+      const res = await confirm('1000000001', out.signup);
+      assert.deepEqual([res.status, res.body.error.code], [409, 'BUSINESS_ALREADY_REGISTERED']);
+      assert.equal(await businessOf('intruder@auth.test'), null);
+      assert.equal((await post('/auth/pin', { pin: '2580' }, out.signup)).body.error.code, 'SIGNUP_STEP_OUT_OF_ORDER');
+    });
+
+    test('a sign-up in progress holds the business; once abandoned (30 minutes) it is detached', async () => {
+      await freeNdola();
+      await signUp({ email: 'first@auth.test', phone: '0966000012', tpin: '1000000003', stopBefore: 'pin' });
+      const second = await signUp({ email: 'racer@auth.test', phone: '0966000013', tpin: '1000000003', stopBefore: 'business' });
+      assert.equal((await confirm('1000000003', second.signup)).body.error?.code, 'BUSINESS_ALREADY_REGISTERED');
+
+      await age('first@auth.test', 31);
+      assert.equal((await confirm('1000000003', second.signup)).status, 200);
+      assert.equal(await businessOf('first@auth.test'), null);   // can't come back as a second owner
+      assert.notEqual(await businessOf('racer@auth.test'), null);
+    });
+
+    test('a buyer account added by the Zamtel-Admin holds the business, however old', async () => {
+      const { rows: [admin] } = await sql.query("SELECT id FROM users WHERE role = 'zamtel_admin'");
+      const zamtel = tokenFor('zamtel_admin', { sub: admin.id, bid: null });
+      const added = await api.request('POST', '/api/v1/admin/users', { token: zamtel, body: { email: 'added@auth.test', tpin: '1000000004' } });
+      assert.equal(added.status, 201, JSON.stringify(added.body));
+      await age('added@auth.test', 120);
+
+      const out = await signUp({ email: 'kitwe-other@auth.test', role: 'buyer', phone: '0966000014', tpin: '1000000004', stopBefore: 'business' });
+      assert.equal((await confirm('1000000004', out.signup)).body.error?.code, 'BUSINESS_ALREADY_REGISTERED');
+      assert.notEqual(await businessOf('added@auth.test'), null);
+    });
+  });
+
   describe('admins', () => {
     test('a seeded ZRA-Admin sets a PIN with an email code (no phone or TPIN) and signs in', async () => {
       await post('/auth/email-code', { email: ADMIN_EMAIL, role: 'supplier' });   // role is ignored for admins
@@ -303,6 +360,7 @@ describe('sign-up and sign-in (PostgreSQL)', { skip: url ? false : 'set TEST_DAT
     });
 
     test('five wrong PINs lock the account, even for the right PIN', async () => {
+      await freeNdola();
       await signUp({ email: 'locked@auth.test', phone: '0966000006', tpin: '1000000003', pin: '5802' });
       for (let i = 1; i <= 4; i++) assert.equal((await post('/auth/login', { identifier: 'locked@auth.test', pin: '1111' })).status, 401);
       const fifth = await post('/auth/login', { identifier: 'locked@auth.test', pin: '1111' });
@@ -313,6 +371,7 @@ describe('sign-up and sign-in (PostgreSQL)', { skip: url ? false : 'set TEST_DAT
     });
 
     test('a suspended account cannot sign in', async () => {
+      await freeNdola();
       await signUp({ email: 'suspended@auth.test', phone: '0966000007', tpin: '1000000003', pin: '4826' });
       await sql.query("UPDATE users SET status = 'suspended' WHERE email = 'suspended@auth.test'");
       const res = await post('/auth/login', { identifier: 'suspended@auth.test', pin: '4826' });
@@ -321,6 +380,7 @@ describe('sign-up and sign-in (PostgreSQL)', { skip: url ? false : 'set TEST_DAT
     });
 
     test('a suspension takes effect at once: the access token already issued stops working', async () => {
+      await freeNdola();
       const out = await signUp({ email: 'cutoff@auth.test', phone: '0966000008', tpin: '1000000003', pin: '7315' });
       const me = () => api.request('GET', '/api/v1/me', { token: out.access_token });
       assert.equal((await me()).status, 200);

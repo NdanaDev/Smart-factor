@@ -3,7 +3,7 @@ import {
   generateCode, hashCode, hashesMatch, hashPin, hashToken, isWeakPin, newRefreshToken,
   normalizeEmail, normalizePhone, verifyPin,
 } from '../lib/secrets.js';
-import { ACCESS_TTL_SECONDS, REFRESH_TTL_DAYS, signAccess, signSignup } from '../lib/tokens.js';
+import { ACCESS_TTL_SECONDS, REFRESH_TTL_DAYS, SIGNUP_TTL_SECONDS, signAccess, signSignup } from '../lib/tokens.js';
 
 // Slice 1: sign-up and sign-in (docs/flows.md "Sign-up", docs/backend-design.md §3.1).
 // Sign-up order: email code -> phone code -> TPIN -> PIN. Admins (seeded) skip
@@ -168,12 +168,18 @@ export function createAuthService({ repo, vsdc, mailer, sms, jwtSecret, devCodes
       if (found.role && found.role !== user.role) {
         throw new ApiError(409, 'ROLE_MISMATCH', `ZRA has this TPIN as a ${found.role}, but you are signing up as a ${user.role}`);
       }
-      const business = await repo.upsertBusiness({
-        tpin: found.tpin, name: found.name,
+      // Knowing a TPIN (it is printed on every invoice) must not be enough to join a business that
+      // already has an account: further accounts are added by the Zamtel-Admin (POST /admin/users).
+      const { business, held } = await repo.claimBusiness({
+        userId: user.id, tpin: found.tpin, name: found.name,
         tpinStatus: found.compliant ? 'verified' : 'pending_review',
         complianceStatus: found.compliant ? 'compliant' : 'non_compliant',
+        signupWindowSeconds: SIGNUP_TTL_SECONDS,
       });
-      await repo.attachBusiness(user.id, business.id);
+      if (held) {
+        throw new ApiError(409, 'BUSINESS_ALREADY_REGISTERED',
+          'This business already has a Smart-Factor account. Ask Zamtel support to add you to it');
+      }
       return {
         business: { tpin: business.tpin, name: business.name, tpin_status: business.tpin_status, compliance_status: business.compliance_status },
         simulated: true,
