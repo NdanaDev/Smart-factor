@@ -34,7 +34,11 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          # One Flutter version for everyone (mobile/README.md): pubspec.lock pins packages that come
+          # with the SDK (matcher, meta, test_api, vector_math), so another version rewrites it.
+          # Change this together with the README and a fresh pubspec.lock.
           channel: stable
+          flutter-version: 3.44.8
           cache: true
 
       - name: Dependencies
