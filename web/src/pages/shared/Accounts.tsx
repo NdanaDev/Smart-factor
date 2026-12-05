@@ -34,7 +34,7 @@ export function Accounts() {
 
   return (
     <>
-      <PageHead title="Accounts" sim={false}>
+      <PageHead title="Accounts">
         {canManage && (
           <button type="button" className="btn" onClick={() => setCreating(true)}>
             Create buyer account
