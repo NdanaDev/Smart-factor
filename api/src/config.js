@@ -12,6 +12,10 @@ export function loadConfig(env = process.env) {
   // Puts sign-up codes in API responses so screens can be tested without email or SMS.
   const devCodes = env.AUTH_DEV_CODES === 'true';
   if (devCodes && production) throw new Error('AUTH_DEV_CODES must not be true in production');
+  // An admin's emailed code is the only proof they own a seeded admin account. With this on (and AUTH_DEV_CODES on),
+  // the code is also returned in the response, which removes that proof. Local demos only.
+  const devAdminCodes = devCodes && env.AUTH_DEV_ADMIN_CODES === 'true';
+  if (env.AUTH_DEV_ADMIN_CODES === 'true' && !devCodes) throw new Error('AUTH_DEV_ADMIN_CODES needs AUTH_DEV_CODES=true');
 
   return Object.freeze({
     port: toPort(env.PORT, 4000),
@@ -48,6 +52,7 @@ export function loadConfig(env = process.env) {
       atApiKey: env.AT_API_KEY || null,
     }),
     devCodes,
+    devAdminCodes,
     // Scheduled jobs (docs/backend-design.md §5). Times are server local time.
     jobs: Object.freeze({
       enabled: env.JOBS_ENABLED !== 'false',

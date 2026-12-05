@@ -20,7 +20,7 @@ export const DEFAULTS = Object.freeze({
 const ADMIN_ROLES = new Set(['zamtel_admin', 'zra_admin']);
 const WRONG_LOGIN = 'The phone number, email or PIN is wrong';
 
-export function createAuthService({ repo, vsdc, mailer, sms, jwtSecret, devCodes = false, settings = {} }) {
+export function createAuthService({ repo, vsdc, mailer, sms, jwtSecret, devCodes = false, devAdminCodes = false, settings = {} }) {
   const s = { ...DEFAULTS, ...settings };
 
   // ---------------------------------------------------------------- codes
@@ -38,7 +38,10 @@ export function createAuthService({ repo, vsdc, mailer, sms, jwtSecret, devCodes
     const sent = channel === 'email'
       ? await mailer.send({ to: destination, subject: 'Your Smart-Factor code', text })
       : await sms.send({ to: destination, message: text });
-    return { expires_in: s.codeTtlSeconds, delivery: sent.transport, ...(devCodes ? { dev_code: code } : {}) };
+    // Dev codes are a demo convenience. An admin's code is the only proof they own a seeded admin account,
+    // so it is returned in the response only when AUTH_DEV_ADMIN_CODES is also on (local demos and e2e).
+    const showCode = devCodes && (devAdminCodes || !ADMIN_ROLES.has(user.role));
+    return { expires_in: s.codeTtlSeconds, delivery: sent.transport, ...(showCode ? { dev_code: code } : {}) };
   }
 
   async function checkCode(user, channel, code, destination, purpose = 'signup') {

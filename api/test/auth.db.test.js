@@ -261,6 +261,16 @@ describe('sign-up and sign-in (PostgreSQL)', { skip: url ? false : 'set TEST_DAT
   });
 
   describe('admins', () => {
+    test('dev codes are not put in the response for an admin account unless AUTH_DEV_ADMIN_CODES is on (BUG-001)', async () => {
+      // An admin's emailed code is their proof of owning a seeded account, so it is not returned in
+      // responses unless AUTH_DEV_ADMIN_CODES is also on.
+      const adminEmail = 'zamtel.admin@smart-factor.test';
+      const res = await post('/auth/email-code', { email: adminEmail }, undefined, devApi);
+      assert.equal(res.status, 202);
+      assert.equal(res.body.dev_code, undefined);
+      assert.match(box.lastCode(adminEmail), /^\d{6}$/);   // it is still sent to the admin's own inbox
+    });
+
     test('a seeded ZRA-Admin sets a PIN with an email code (no phone or TPIN) and signs in', async () => {
       await post('/auth/email-code', { email: ADMIN_EMAIL, role: 'supplier' });   // role is ignored for admins
       const verified = await post('/auth/verify-email', { email: ADMIN_EMAIL, code: box.lastCode(ADMIN_EMAIL) });

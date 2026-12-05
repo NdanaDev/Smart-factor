@@ -76,3 +76,17 @@ describe('loadConfig', () => {
     assert.throws(() => loadConfig({ JWT_SECRET: TEST_SECRET, SERVICE_TIMEOUT_MS: '-1' }), /positive integer/);
   });
 });
+
+describe('AUTH_DEV_ADMIN_CODES (BUG-001)', () => {
+  const base = { JWT_SECRET: 'x'.repeat(40) };
+  test('is off by default, even when AUTH_DEV_CODES is on', () => {
+    assert.equal(loadConfig({ ...base, AUTH_DEV_CODES: 'true' }).devAdminCodes, false);
+  });
+  test('is on only when both flags are on', () => {
+    assert.equal(loadConfig({ ...base, AUTH_DEV_CODES: 'true', AUTH_DEV_ADMIN_CODES: 'true' }).devAdminCodes, true);
+  });
+  test('refuses to start with admin dev codes but no dev codes, or in production', () => {
+    assert.throws(() => loadConfig({ ...base, AUTH_DEV_ADMIN_CODES: 'true' }), /needs AUTH_DEV_CODES/);
+    assert.throws(() => loadConfig({ ...base, AUTH_DEV_CODES: 'true', AUTH_DEV_ADMIN_CODES: 'true', NODE_ENV: 'production' }), /production/);
+  });
+});

@@ -28,6 +28,7 @@ Then run the app from `mobile/` on the `frontend` branch: `flutter run` (or with
 | `backend` | `run-all.mjs`: waits for the database, runs `database` migrations and seed, then starts the three mocks and the API. Logs are prefixed `[api]`, `[vsdc]`, `[lender]`, `[zamtel]`, `[migrate]`, `[seed]`. If one stops, the container stops |
 
 - `AUTH_DEV_CODES=true` by default: sign-up codes come back in API responses (`dev_code`), so screens can be tested without email or SMS. Development only.
+- `AUTH_DEV_ADMIN_CODES=true` by default here (local only): the seeded admins' codes come back too, so the admin screens can be tried. Set it to `false` on any server other than your own machine.
 - Zamtel's callbacks go to the API inside the container; both use `ZAMTEL_CALLBACK_SECRET` from `.env`.
 - PostgreSQL uses port 5433 so it doesn't clash with `database/docker-compose.yml` (5432).
 - After pulling backend changes, use `--build` so the image picks them up.
