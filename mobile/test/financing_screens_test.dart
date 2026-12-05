@@ -44,6 +44,25 @@ Financing _settled() => Financing.fromApi({
       },
     });
 
+/// A financing in any state, as the API returns it (offer only; no payouts).
+Financing _in(String state, {String? heldFrom, String? reason, String? outcome}) => Financing.fromApi({
+      'financing_id': 'f2',
+      'mark_id': 'ZRA-MK-000123',
+      'state': state,
+      'held_from': heldFrom,
+      'invoice_total': '116000.00',
+      'offer': {
+        'advance': '80000.00', 'interest': '1600.00', 'vat_set_aside': '16000.00', 'operating': '64000.00',
+        'repayment': '81600.00', 'due_date': '2027-01-31', 'term_days': 60,
+        'terms_note': 'Funded by a licensed financing partner.',
+      },
+      'decision': outcome == null ? null : {'outcome': outcome, 'reason': reason},
+      'collected': '0.00',
+      'outstanding': '116000.00',
+      'payouts': [],
+      'reconciliation': {'balanced': true, 'mismatches': []},
+    });
+
 class _FixedService extends MockFinancingService {
   _FixedService(this.fixed);
   final Financing fixed;
@@ -60,6 +79,12 @@ void main() {
       for (final s in FinancingState.values) {
         expect(s.label.toLowerCase(), isNot(contains('lender')));
       }
+    });
+
+    test('progress of an on-hold financing is where it was held from', () {
+      expect(_in('on_hold', heldFrom: 'advance_disbursed').progressStep, 2);
+      expect(_in('on_hold').progressStep, -1);
+      expect(_in('awaiting_buyer_payment').progressStep, 3);
     });
 
     test('eligibility reasons have plain-language text', () {
@@ -115,6 +140,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text("Your buyer hasn't confirmed delivery yet"), findsOneWidget);
     expect(find.text('Accept'), findsNothing);
+  });
+
+  testWidgets('referred: the banner shows the reason the API supplies', (tester) async {
+    final f = _in('referred', outcome: 'referred', reason: 'Invoice value is unusual for this supplier');
+    await tester.pumpWidget(_app(FinancingScreen(service: _FixedService(f), financingId: f.id, initial: f)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Invoice value is unusual for this supplier'), findsOneWidget);
+  });
+
+  testWidgets('on hold after the advance: the timeline keeps the ticks it had', (tester) async {
+    final f = _in('on_hold', heldFrom: 'awaiting_buyer_payment', outcome: 'approved');
+    await tester.pumpWidget(_app(FinancingScreen(service: _FixedService(f), financingId: f.id, initial: f)));
+    await tester.pumpAndSettle();
+    // Requested, Approved and Advance paid are done; Awaiting buyer payment is where it was held.
+    expect(find.byIcon(Icons.check_circle), findsNWidgets(3));
   });
 
   testWidgets('settled: where the money went, with the totals check', (tester) async {

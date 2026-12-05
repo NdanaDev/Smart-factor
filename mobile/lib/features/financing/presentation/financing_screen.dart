@@ -97,7 +97,9 @@ class _FinancingScreenState extends State<FinancingScreen> {
           'Nothing was paid, and you can try again later.',
           kind: BannerKind.bad),
       FinancingState.referred || FinancingState.underReview => AppBanner.text(
-          'Under review. A person is looking at this request; we\'ll update it here.', kind: BannerKind.info),
+          'Under review${f.decisionReason == null ? '' : ': ${f.decisionReason}'}. '
+          'A person is looking at this request; we\'ll update it here.',
+          kind: BannerKind.info),
       FinancingState.onHold => AppBanner.text(
           'On hold for review, for example after a credit note or a change of payout wallet. '
           'Your buyer can still pay; payouts wait until the review is done.',
@@ -140,7 +142,7 @@ class _Timeline extends StatelessWidget {
       ('Settling', null),
       ('Settled', null),
     ];
-    final current = f.state.step;
+    final current = f.progressStep;
     return Column(children: [
       for (var i = 0; i < steps.length; i++)
         _Step(

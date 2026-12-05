@@ -192,6 +192,18 @@ class Financing {
 
   /// Why the request was declined or referred; may be shown, the lender is never named.
   final String? decisionReason;
+
+  /// Where the financing sits on the main path. While it is on hold (or under review) that is
+  /// where it was held from, so the timeline keeps its ticks; -1 when that is not known.
+  int get progressStep {
+    final held = heldFrom;
+    if (state.step >= 0 || held == null) return state.step;
+    try {
+      return FinancingState.parse(held).step;
+    } on FormatException {
+      return -1;
+    }
+  }
   final String collected;
   final String outstanding;
   final List<Payout> payouts;
