@@ -73,7 +73,11 @@ export function createPayoutHoldService({ db, repo, audit, financing, zamtel }) 
         const item = { kind: 'settlement_leg', leg_id: leg.id, leg: leg.leg, mark_id: leg.mark_id, amount: kw(leg.amount_ngwee) };
         if (res.ok) sent.push(item);
         else if (res.error.code === 'IDEMPOTENCY_CONFLICT') needsReissue.push({ ...item, reason: 'Zamtel already has this payout for the old wallet' });
-        else notSent.push({ ...item, reason: res.error.code });
+        else {
+          // Failed rather than left pending, so the payout-retry job sends it again (#20).
+          await financing.legNotAccepted(leg.idempotency_key, res.error.code);
+          notSent.push({ ...item, reason: res.error.code });
+        }
       }
       return {
         wallet_id: wallet.id, wallet: wallet.provider_wallet_ref, status: 'active', sent, needs_reissue: needsReissue, not_sent: notSent,
