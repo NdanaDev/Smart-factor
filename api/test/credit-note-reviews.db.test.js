@@ -121,7 +121,7 @@ async function startWorld() {
   assert.deepEqual(run.flagged.map((x) => x.mark_id), [MARK]);
 
   return {
-    as, call, sql, runZamtel, payouts, financingId: f.id,
+    as, call, sql, runZamtel, payouts, services, financingId: f.id,
     state: async () => (await sql(
       'SELECT i.status, f.state FROM invoices i JOIN financing_requests f ON f.invoice_id = i.id WHERE i.mark_id = $1', [MARK])).rows[0],
     async close() {
@@ -182,6 +182,14 @@ describe('credit-note review (PostgreSQL)', { skip: url ? false : 'set TEST_DATA
       assert.equal(notices[1].body, 'ZRA reviewed the credit note. The buyer now pays K58,000.00 instead of K69,600.00.');
       assert.equal((await w.sql("SELECT count(*)::int AS n FROM notifications WHERE kind = 'invoice_released'")).rows[0].n, 1);
       assert.equal((await w.call('POST', `/admin/zra/credit-note-reviews/${MARK}`, w.as.zra, { outcome: 'continue', reason: 'again' })).body.error.code, 'NOT_FROZEN');
+    });
+
+    test('overdue after the adjustment: the flag says the buyer owes the adjusted K58,000, not the invoice total', async () => {
+      const asOf = new Date(Date.now() + 61 * 86400000).toISOString().slice(0, 10);
+      const summary = await w.services.jobs.overdue.run({ asOf });
+      assert.ok(summary.overdue.includes(MARK));
+      const { rows: [flag] } = await w.sql("SELECT details FROM flags WHERE rule_code = 'BUYER_PAYMENT_OVERDUE' AND mark_id = $1", [MARK]);
+      assert.equal(flag.details.owed, '58000.00');
     });
 
     test('the buyer pays K58,000: the financing partner gets K48,960 first, the supplier K9,040, settled', async () => {
