@@ -169,8 +169,8 @@ export function createInvoiceService({ db, repo, audit, vsdc, flags = null, risk
           id: verification.id, outcome: verification.outcome, reason_code: verification.reason_code,
           reason_message: verification.reason_message, checked_at: verification.created_at, simulated: verification.simulation,
         },
-        // The lender is never named (TD-04).
-        financing: financing && { id: financing.id, state: financing.state, requested_at: financing.created_at },
+        // The lender is never named (TD-04). A buyer sees no financing data at all (roles-and-auth.md, "Who sees what").
+        ...(user.role === 'buyer' ? {} : { financing: financing && { id: financing.id, state: financing.state, requested_at: financing.created_at } }),
         timeline: [
           { status: 'submitted', at: inv.created_at, actor: 'user' },
           ...timeline.map((t) => ({ status: t.to_state, from: t.from_state, at: t.at, actor: t.actor, reason: t.reason })),
