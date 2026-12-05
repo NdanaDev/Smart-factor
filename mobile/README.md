@@ -22,7 +22,7 @@ What every screen does: [docs/screens.md](../docs/screens.md).
 
 ## Run it
 
-Requires Flutter (stable) and Dart 3.4 or newer.
+Requires **Flutter 3.44.8** (stable), the version CI uses (`.github/workflows/mobile.yml`). `pubspec.lock` pins packages that ship with the Flutter SDK (`matcher`, `meta`, `test_api`, `vector_math`), so another version rewrites the lock file. Check with `flutter --version`; switch with `flutter downgrade` / `flutter upgrade`, or a version manager such as [FVM](https://fvm.app). To move the team to a newer Flutter, change the version in both places and commit the new `pubspec.lock` in the same pull request.
 
 Start the API first (`api/` on the `backend` branch; see `api/README.md`). For
 testing screens without email or SMS, start it with `AUTH_DEV_CODES=true`: the
