@@ -27,6 +27,8 @@ npm run build             # dist/, served as static files
 
 **Deploying the build** on another origin than the API needs either a reverse proxy that sends `/api/v1` to the API (simplest), or `VITE_API_BASE_URL=https://…/api/v1` at build time **and** CORS for that origin on the API, which it doesn't have yet.
 
+**On Vercel:** `vercel.json` is that reverse proxy. Import the repository at vercel.com with **Root Directory** `web` and branch `frontend` (Vite is detected; build `npm run build`, output `dist`). `/api/*` is passed on to the Render backend by Vercel's servers, so the browser only ever talks to the Vercel address and the API needs no CORS. Other paths fall back to `index.html`. If the backend moves, change the address in `vercel.json`.
+
 ## Signing in
 
 Admins never sign up. Two are seeded: `zamtel.admin@smart-factor.test` and `zra.admin@smart-factor.test`. More are added under **Accounts → Add Zamtel-Admin / Add ZRA-Admin**. The new admin gets **your** role, so each institution adds its own people (`POST /admin/admins`).
