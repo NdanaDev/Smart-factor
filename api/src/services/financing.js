@@ -460,8 +460,9 @@ export function createFinancingService({ db, repo, audit, flags, buyer, zraAdmin
 
   // ----------------------------------------------------------- views
 
-  async function view(f) {
-    const legs = await repo.legsOf(db, f.id);
+  /** `legs`, when given, were loaded already (a list loads every financing's legs in one query, #25). */
+  async function view(f, legs = null) {
+    legs ??= await repo.legsOf(db, f.id);
     const collected = BigInt(f.collected_ngwee);
     const total = BigInt(f.payable_ngwee);
     return {
@@ -549,7 +550,8 @@ export function createFinancingService({ db, repo, audit, flags, buyer, zraAdmin
     async list(user, { limit }) {
       const scope = ADMIN_ROLES.has(user.role) ? 'admin' : 'supplier';
       const rows = await repo.list(scope, user.businessId, limit);
-      return { items: await Promise.all(rows.map(view)) };
+      const legs = await repo.legsOfMany(db, rows.map((f) => f.id));
+      return { items: await Promise.all(rows.map((f) => view(f, legs.get(f.id)))) };
     },
 
     /** GET /financing/{id}. */
@@ -562,10 +564,12 @@ export function createFinancingService({ db, repo, audit, flags, buyer, zraAdmin
     /** GET /wallets (supplier). */
     async wallets(user) {
       const rows = await repo.walletsOf(user.businessId);
-      const shape = async (kind, extra = {}) => {
+      // Both wallets' recent transactions in one query (#25).
+      const recent = await repo.transactionsOfMany(rows.map((r) => r.wallet_id));
+      const shape = (kind, extra = {}) => {
         const w = rows.find((r) => r.kind === kind);
         if (!w) return { wallet: null, balance: '0.00', status: null, transactions: [], ...extra };
-        const txs = await repo.transactionsOf(w.wallet_id);
+        const txs = recent.get(w.wallet_id);
         return {
           wallet: w.provider_wallet_ref, balance: kw(w.balance_ngwee), status: w.status, ...extra,
           transactions: txs.map((t) => ({
@@ -575,9 +579,9 @@ export function createFinancingService({ db, repo, audit, flags, buyer, zraAdmin
         };
       };
       return {
-        operating: await shape('supplier_operating'),
+        operating: shape('supplier_operating'),
         // The VAT wallet is a set-aside, not the final VAT liability (BR-06); it only pays VAT.
-        vat: await shape('supplier_vat', { restricted: true }),
+        vat: shape('supplier_vat', { restricted: true }),
         simulated: true,
       };
     },
