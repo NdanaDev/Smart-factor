@@ -1,7 +1,7 @@
 import { money } from '../lib/notify.js';
 
-// VAT reminder (docs/backend-design.md §5). Runs daily, and acts only on the
-// reminder day (the 15th): every supplier with VAT still available in their
+// VAT reminder (docs/backend-design.md §5). Runs daily, and acts only from the
+// reminder day (the 15th) to the 17th: every supplier with VAT still available in their
 // VAT wallet (balance minus payments on their way) is reminded to pay it
 // before the 18th. One reminder per supplier per month, however often it runs.
 
@@ -10,7 +10,9 @@ export function createVatReminderJob({ db, notifier, reminderDay = 15, today = (
     /** @param asOf  'YYYY-MM-DD' to run as of another day (demos, tests); default today. */
     async run({ asOf = null } = {}) {
       const date = asOf ?? today();
-      if (Number(date.slice(8, 10)) !== reminderDay) return { skipped: `reminders go out on day ${reminderDay}`, reminded: [] };
+      // From the reminder day to the 17th, so one missed run doesn't cost the month's reminder (the dedupe below keeps it to one).
+      const dayOfMonth = Number(date.slice(8, 10));
+      if (dayOfMonth < reminderDay || dayOfMonth > 17) return { skipped: `reminders go out from day ${reminderDay} to the 17th`, reminded: [] };
       const period = date.slice(0, 7);
       const reminded = [];
       await db.withTransaction(async (client) => {
