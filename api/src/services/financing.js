@@ -376,11 +376,29 @@ export function createFinancingService({ db, repo, audit, flags, buyer, zraAdmin
   async function sendLegs(legs) {
     for (const leg of legs) {
       if (leg.held) continue;   // stays pending until the payout hold is released (FR-I-008)
-      await zamtel.payout({
+      const res = await zamtel.payout({
         idempotency_key: leg.key, source_account: ESCROW_ACCOUNT, destination_wallet: leg.destination,
         amount: leg.amount, purpose: leg.leg,
       });
+      if (!res.ok) await legNotAccepted(leg.key, res.error.code);
     }
+  }
+
+  /**
+   * Zamtel didn't take a leg's payout (unreachable, or refused it). Left pending, no callback would
+   * ever move it on (#20); failed, the payout-retry job sends it again with the same idempotency key,
+   * so it is never paid twice. If Zamtel did take it after all, its callback still completes it.
+   */
+  async function legNotAccepted(key, code) {
+    await db.withTransaction(async (client) => {
+      const leg = await repo.legByKey(client, key, true);
+      if (!leg || leg.state !== 'pending') return;
+      const f = await repo.financing(client, leg.financing_id);
+      await transition(client, audit, {
+        entity: 'settlement_leg', id: leg.id, to: 'failed', actor: SYSTEM, markId: f.mark_id,
+        auditEvent: 'settlement_leg_failed', reason: `Zamtel did not accept the payout: ${code}`,
+      });
+    });
   }
 
   /**
@@ -669,6 +687,7 @@ export function createFinancingService({ db, repo, audit, flags, buyer, zraAdmin
     // For the credit-note review (services/credit-note-review.js).
     resumeFromHold,
     sendLegs,
+    legNotAccepted,
     /** The rules engine's recalculation for a financing after credit notes: [{ credit_note_id, net_amount, vat_amount }]. */
     creditNoteImpact: (f, notes) => applyCreditNotes(invoiceOf(f), quoteOf(f), notes.map((n) => ({ ...n, original_mark_id: f.mark_id }))),
   };

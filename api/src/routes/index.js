@@ -139,12 +139,15 @@ export function mountPublicRoutes(router, { services, config }) {
   router.use(zamtelCallbackRoutes({ financing: services.financing }));
 }
 
+/** Every protected route's first path segment: without a database they all answer 503 (#24). */
+export const PROTECTED_PATHS = Object.freeze([
+  '/me', '/invoices', '/buyer', '/admin', '/financing', '/wallets', '/flags', '/vat', '/supplier',
+  '/oversight', '/insights', '/notifications', '/audit', '/assistant',
+]);
+
 /** Routes behind the access token. */
 export function mountProtectedRoutes(router, { services }) {
-  if (!services) {
-    return router.use(['/me', '/invoices', '/buyer', '/admin', '/financing', '/wallets', '/flags', '/vat', '/supplier', '/oversight',
-      '/insights', '/notifications', '/audit', '/assistant'], noDatabase);
-  }
+  if (!services) return router.use(PROTECTED_PATHS, noDatabase);
   router.use(authProtectedRoutes({ auth: services.auth }));
   router.use(invoiceRoutes({ invoices: services.invoices, buyer: services.buyer }));
   router.use(zraAdminRoutes({ zraAdmin: services.zraAdmin, creditNoteCheck: services.jobs.creditNotes }));
