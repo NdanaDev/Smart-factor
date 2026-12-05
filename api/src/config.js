@@ -38,6 +38,8 @@ export function loadConfig(env = process.env) {
     }),
     // FR-I-008: a payout wallet changed this many days or fewer before a due date is held.
     payoutHoldDays: toPositiveInt(env.PAYOUT_HOLD_DAYS, 14),
+    // A buyer payment Zamtel hasn't confirmed within this many minutes no longer blocks another one.
+    paymentPendingMinutes: toPositiveInt(env.PAYMENT_PENDING_MINUTES, 10),
     production,
     messaging: Object.freeze({
       smtpUrl: env.SMTP_URL || null,

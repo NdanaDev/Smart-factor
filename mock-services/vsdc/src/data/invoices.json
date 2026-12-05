@@ -90,5 +90,44 @@
     "vat_amount": "3200.00",
     "gross_amount": "23200.00",
     "vat_rate": "0.16"
+  },
+  {
+    "scenario": "Happy path: extra supplier for testing",
+    "mark_id": "ZRA-MK-000130",
+    "invoice_number": "CDF-2026-0115",
+    "supplier_tpin": "1000000005",
+    "buyer_tpin": "1000000002",
+    "issue_date": "2026-11-25",
+    "due_date": "2027-01-29",
+    "net_amount": "50000.00",
+    "vat_amount": "8000.00",
+    "gross_amount": "58000.00",
+    "vat_rate": "0.16"
+  },
+  {
+    "scenario": "Happy path: extra supplier for testing",
+    "mark_id": "ZRA-MK-000131",
+    "invoice_number": "LDL-2026-0872",
+    "supplier_tpin": "1000000006",
+    "buyer_tpin": "1000000004",
+    "issue_date": "2026-11-28",
+    "due_date": "2027-02-12",
+    "net_amount": "75000.00",
+    "vat_amount": "12000.00",
+    "gross_amount": "87000.00",
+    "vat_rate": "0.16"
+  },
+  {
+    "scenario": "Happy path: extra supplier for testing",
+    "mark_id": "ZRA-MK-000132",
+    "invoice_number": "KDH-2026-0033",
+    "supplier_tpin": "1000000007",
+    "buyer_tpin": "1000000002",
+    "issue_date": "2026-11-30",
+    "due_date": "2027-01-22",
+    "net_amount": "30000.00",
+    "vat_amount": "4800.00",
+    "gross_amount": "34800.00",
+    "vat_rate": "0.16"
   }
 ]

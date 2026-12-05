@@ -93,6 +93,29 @@ export function createZamtelAdminService({ db, repo, audit, financing, zamtel, v
     };
   }
 
+  /**
+   * POST /admin/admins: an admin adds a colleague with their own role, so the Zamtel-Admin adds
+   * Zamtel-Admins and the ZRA-Admin adds ZRA-Admins; neither institution adds the other's people.
+   * Admins never sign up in the apps.
+   */
+  async function createAdmin(user, { email: rawEmail }, requestId) {
+    const email = normalizeEmail(rawEmail);
+    if (!email) throw new ApiError(400, 'VALIDATION_FAILED', 'Enter a valid email address');
+    const id = await db.withTransaction(async (client) => {
+      if (await repo.emailTaken(client, email)) throw new ApiError(409, 'EMAIL_IN_USE', 'This email already has an account');
+      const created = await repo.createAdmin(client, { email, role: user.role });
+      await audit.write(client, {
+        event_type: 'account_created', mark_id: null, actor: user.id, request_id: requestId,
+        payload: { user_id: created.id, role: user.role, email },
+      });
+      return created.id;
+    });
+    return {
+      ...toUser(await repo.user(db, id)),
+      next_step: "They open the admin dashboard, choose \"First time here? Set your PIN\" and use this email",
+    };
+  }
+
   async function setStatus(user, id, { status, reason }, requestId) {
     return db.withTransaction(async (client) => {
       const target = await repo.user(client, id, true);
@@ -188,6 +211,7 @@ export function createZamtelAdminService({ db, repo, audit, financing, zamtel, v
     },
 
     createBuyer,
+    createAdmin,
     setStatus,
   };
 }

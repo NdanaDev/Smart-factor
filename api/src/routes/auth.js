@@ -28,7 +28,8 @@ export function authPublicRoutes({ auth, jwtSecret }) {
   };
 
   router.post('/auth/email-code',
-    validate({ body: z.object({ email: z.string().max(254), role: z.enum(['supplier', 'buyer']).default('supplier') }) }),
+    // admin: true is the admin dashboard's "set your PIN": it only works for an existing admin account.
+    validate({ body: z.object({ email: z.string().max(254), role: z.enum(['supplier', 'buyer']).default('supplier'), admin: z.boolean().default(false) }) }),
     async (req, res) => res.status(202).json(await auth.startSignup(req.valid.body)));
 
   router.post('/auth/verify-email',

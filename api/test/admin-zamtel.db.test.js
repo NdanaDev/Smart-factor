@@ -229,6 +229,33 @@ describe('Zamtel-Admin (PostgreSQL)', { skip: url ? false : 'set TEST_DATABASE_U
       assert.equal((await call('POST', '/admin/users', as.zra, { email: 'z@kitwe.test', tpin: '1000000004' })).status, 403);
     });
 
+    test('each admin adds a colleague with their own role; the new admin sets a PIN on the dashboard', async () => {
+      const zamtel = await call('POST', '/admin/admins', as.zamtel, { email: 'Ops2@Zamtel.test' });
+      assert.equal(zamtel.status, 201, JSON.stringify(zamtel.body));
+      assert.deepEqual([zamtel.body.role, zamtel.body.status, zamtel.body.email, zamtel.body.business], ['zamtel_admin', 'pending', 'ops2@zamtel.test', null]);
+      const zra = await call('POST', '/admin/admins', as.zra, { email: 'officer2@zra.test' });
+      assert.deepEqual([zra.status, zra.body.role], [201, 'zra_admin']);
+
+      // The dashboard's "First time here? Set your PIN": email code, then PIN; no phone or TPIN.
+      const sent = await api.request('POST', '/api/v1/auth/email-code', { body: { email: 'ops2@zamtel.test', admin: true } });
+      assert.equal(sent.status, 202);
+      const code = /code is (\d{6})/.exec(mails.at(-1).text)[1];
+      const verified = await api.request('POST', '/api/v1/auth/verify-email', { body: { email: 'ops2@zamtel.test', code } });
+      assert.deepEqual([verified.body.role, verified.body.next_step], ['zamtel_admin', 'pin']);
+      const done = await api.request('POST', '/api/v1/auth/pin', { body: { pin: '5813' }, token: verified.body.signup_token });
+      assert.deepEqual([done.status, done.body.user.role], [201, 'zamtel_admin']);
+      assert.equal((await call('GET', '/admin/zamtel/dashboard', done.body.access_token)).status, 200);
+
+      const { rows } = await sql("SELECT payload ->> 'role' AS role, payload ->> 'email' AS email FROM audit_events WHERE event_type = 'account_created' AND payload ->> 'email' IN ('ops2@zamtel.test', 'officer2@zra.test') ORDER BY event_id");
+      assert.deepEqual(rows, [{ role: 'zamtel_admin', email: 'ops2@zamtel.test' }, { role: 'zra_admin', email: 'officer2@zra.test' }]);
+    });
+
+    test('refused: a used email, and suppliers or buyers adding admins', async () => {
+      assert.equal((await call('POST', '/admin/admins', as.zra, { email: 'ops2@zamtel.test' })).body.error.code, 'EMAIL_IN_USE');
+      assert.equal((await call('POST', '/admin/admins', as.zamtel, { email: 'not-an-email' })).status, 400);
+      assert.equal((await call('POST', '/admin/admins', as.kafue, { email: 'sneaky@kafue.test' })).status, 403);
+    });
+
     test('lists accounts with filters', async () => {
       const buyers = (await call('GET', '/admin/users?role=buyer&status=pending', as.zra)).body.items;
       assert.deepEqual(buyers.map((u) => u.email), ['ap@kitwe.test']);
