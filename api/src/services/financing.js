@@ -418,8 +418,15 @@ export function createFinancingService({ db, repo, audit, flags, buyer, zraAdmin
     if (collected === 0n) return [];
     if (['awaiting_buyer_payment', 'overdue'].includes(f.state)) await startSettlement(client, f, `${toKwacha(collected)} received while on hold`);
     else if (!['payment_received', 'settlement_processing'].includes(f.state)) return [];
-    const latest = await repo.latestCollection(client, f.id);
-    return instructLegs(client, f, latest, collected);
+    // One collection at a time, oldest first: a payout leg may never exceed the payment it hangs on
+    // (several part-payments can arrive while on hold), so each gets the share its own money adds.
+    const legs = [];
+    let running = 0n;
+    for (const c of await repo.collectionsInOrder(client, f.id)) {
+      running += BigInt(c.amount_ngwee);
+      if (!c.has_legs) legs.push(...await instructLegs(client, f, c, running));
+    }
+    return legs;
   }
 
   async function onLegPayout(event) {

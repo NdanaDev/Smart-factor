@@ -252,4 +252,26 @@ describe('credit-note review (PostgreSQL)', { skip: url ? false : 'set TEST_DATA
       assert.deepEqual((await w.sql('SELECT * FROM audit_first_break()')).rows, []);
     });
   });
+  describe('continue after two partial payments while frozen', () => {
+    let w;
+    before(async () => { w = await startWorld(); });
+    after(async () => { await w?.close(); });
+
+    test('the escrow money settles: each payout leg fits inside a collection', async () => {
+      // The buyer paid K30,000 twice while the financing was on hold (nothing is paid out then).
+      for (const [ref, at] of [['ZM-COL-PART-1', '2026-01-01T10:00:00Z'], ['ZM-COL-PART-2', '2026-01-02T10:00:00Z']]) {
+        await w.sql(
+          `INSERT INTO collections (invoice_id, financing_id, payer_tpin, amount_ngwee, provider_ref, received_at)
+           SELECT invoice_id, id, '1000000002', 3000000, $2, $3 FROM financing_requests WHERE id = $1`, [w.financingId, ref, at]);
+      }
+      const res = await w.call('POST', `/admin/zra/credit-note-reviews/${MARK}`, w.as.zra, { outcome: 'continue', reason: 'Credit note issued in error' });
+      assert.equal(res.status, 200, JSON.stringify(res.body));
+      const total = (leg) => res.body.payouts_sent.filter((x) => x.leg === leg).reduce((n, x) => n + Math.round(Number(x.amount) * 100), 0);
+      assert.deepEqual([total('lender_repayment'), total('supplier_residual')], [4896000, 1104000]);
+      assert.equal(res.body.financing.state, 'settlement_processing');
+      const { rows } = await w.sql(
+        `SELECT c.provider_ref, sum(l.amount_ngwee)::bigint <= c.amount_ngwee AS fits FROM settlement_legs l JOIN collections c ON c.id = l.collection_id GROUP BY c.id`);
+      assert.ok(rows.every((r) => r.fits), JSON.stringify(rows));
+    });
+  });
 });

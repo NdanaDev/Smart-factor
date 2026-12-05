@@ -221,6 +221,13 @@ export function createFinancingRepository({ db }) {
     latestCollection: (runner, financingId) =>
       one(runner, 'SELECT id, provider_ref FROM collections WHERE financing_id = $1 ORDER BY received_at DESC, created_at DESC LIMIT 1', [financingId]),
 
+    /** Every buyer payment for a financing, oldest first, and whether payout legs were already instructed on it. */
+    collectionsInOrder: (runner, financingId) =>
+      all(runner,
+        `SELECT c.id, c.provider_ref, c.amount_ngwee::text AS amount_ngwee,
+                EXISTS (SELECT 1 FROM settlement_legs l WHERE l.collection_id = c.id) AS has_legs
+           FROM collections c WHERE c.financing_id = $1 ORDER BY c.received_at, c.created_at, c.id`, [financingId]),
+
     collectionsOf: (runner, financingId) =>
       all(runner,
         `SELECT provider_ref, amount_ngwee::text AS amount_ngwee, received_at
