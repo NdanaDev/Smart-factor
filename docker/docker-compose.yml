@@ -12,6 +12,7 @@ name: smart-factor
 services:
   db:
     image: postgres:16-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_USER: smartfactor
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in docker/.env}
@@ -30,6 +31,16 @@ services:
     build:
       context: ..
       dockerfile: docker/backend.Dockerfile
+    # Comes back after a crash or a Docker restart, unless someone stopped it (#26).
+    restart: unless-stopped
+    # Healthy while the API answers /api/v1/health. That endpoint reports the database and mocks in
+    # its body but always answers 200, so this checks the API process itself.
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/api/v1/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s   # migrations and seeds run first
+      retries: 3
     depends_on:
       db:
         condition: service_healthy

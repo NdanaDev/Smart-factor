@@ -22,5 +22,11 @@ COPY api ./api
 
 COPY docker/run-all.mjs ./run-all.mjs
 
+# Run as the image's unprivileged user, not root (#26). Nothing writes inside /app at run time.
+USER node
+
 EXPOSE 4000 4001 4002 4003
+# Healthy while the API answers; it uses Node's fetch, so the check needs no extra tools in the image.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:4000/api/v1/health').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
 CMD ["node", "run-all.mjs"]
