@@ -26,7 +26,7 @@ export function AuditLog() {
 
   return (
     <>
-      <PageHead title="Audit log" sim={false}>
+      <PageHead title="Audit log">
         <button
           type="button"
           className="btn out"
