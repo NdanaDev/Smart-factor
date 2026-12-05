@@ -156,6 +156,20 @@ Simple, transparent rules over the caller's own records; no model.
 
 Every figure says whether it is an `estimate` (FR-K-008), and every hint lists what it is based on (FR-K-007). Nothing here is a credit decision or a tax determination (FR-K-009): the indicative advance is not an offer, and the VAT wallet is a set-aside, not the final liability.
 
+## Virtual Assistant
+
+| Method and path | Roles | Body | Success |
+| --- | --- | --- | --- |
+| `POST /assistant/ask` | supplier, buyer | `{ question }` (1 to 500 characters) | `200 { intent, answer, details, actions, sources, can_answer, refused, refer_to, estimate, disclaimer, simulated }` |
+
+Rule-based, with no AI model and no outside service, so it is free, testable and can't invent a figure (FR-J; DEC-04 decided: rules only). Approved content is in `src/lib/assistant-knowledge.js`; the caller's figures come from `/insights`, `/invoices` and `/notifications` through the same services, so it sees only what the caller may see (FR-J-009).
+
+- **It answers:** where an invoice stands and what happens next (ask with its Mark ID), what a status means, cash and what is owed, the VAT wallet and when VAT is due, which invoices can be financed, unread notifications, how-to guides (add an invoice, confirm delivery, commit, request financing, pay VAT, change the payout wallet, pay an invoice) and terms (Mark ID, TPIN, advance, interest, VAT wallet, escrow, settlement, credit note, commitment, SIMULATION, financing partner).
+- **It never acts (FR-J-008, BR-11):** a request to approve, pay, send, change, delete and so on gets `refused: true` with who can do it; "how much tax do I owe" is refused too, because the VAT return and ZRA decide that. A refused request reads nothing. How-to questions ("how do I pay VAT?") are answered, not refused.
+- **It says when it can't answer (FR-J-007):** `can_answer: false` and `refer_to`.
+- **`actions`** are screens for the app to offer as buttons: `{ screen, label, params? }`, with `screen` one of `home`, `invoices`, `invoice` (`params.mark_id`), `submit_invoice`, `financing`, `wallets`, `payout_wallet`, `vat_payment`, `invoice_review`, `payments_due`, `notifications`, `insights`.
+- Figures are passed through from `/insights` as they are (the assistant does no arithmetic), and `estimate: true` marks answers built on estimates (FR-K-008). English only for now (FR-J-010 is future).
+
 ## Zamtel-Admin: lending, escrow and accounts
 
 | Method and path | Roles | Body / query | Success |
