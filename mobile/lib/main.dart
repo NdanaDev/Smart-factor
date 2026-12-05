@@ -4,6 +4,7 @@ import 'core/api/api_client.dart';
 import 'core/app_services.dart';
 import 'core/config.dart';
 import 'core/theme.dart';
+import 'features/assistant/data/assistant_service.dart';
 import 'features/auth/data/auth_api.dart';
 import 'features/auth/data/auth_controller.dart';
 import 'features/auth/data/auth_models.dart';
@@ -44,17 +45,35 @@ void main() {
       ? mockFinancing.putIfAbsent(profile.business?.tpin ?? '', MockFinancingService.new)
       : HttpFinancingService(client, accessToken: auth.accessToken);
 
-  runApp(SmartFactorApp(auth: auth, buyerServiceFor: buyerServiceFor, financingServiceFor: financingServiceFor));
+  // The Virtual Assistant answers from the API's rules; the mock has a few canned answers.
+  AssistantService assistantServiceFor(Profile profile) =>
+      AppConfig.useMockAuth ? MockAssistantService() : HttpAssistantService(client, accessToken: auth.accessToken);
+
+  runApp(SmartFactorApp(
+    auth: auth,
+    buyerServiceFor: buyerServiceFor,
+    financingServiceFor: financingServiceFor,
+    assistantServiceFor: assistantServiceFor,
+  ));
 }
 
 class SmartFactorApp extends StatelessWidget {
-  const SmartFactorApp({super.key, required this.auth, required this.buyerServiceFor, this.financingServiceFor});
+  const SmartFactorApp({
+    super.key,
+    required this.auth,
+    required this.buyerServiceFor,
+    this.financingServiceFor,
+    this.assistantServiceFor,
+  });
 
   final AuthController auth;
   final BuyerService Function(Profile profile) buyerServiceFor;
 
   /// Defaults to the in-memory mock (tests).
   final FinancingService Function(Profile profile)? financingServiceFor;
+
+  /// Defaults to the canned mock (tests).
+  final AssistantService Function(Profile profile)? assistantServiceFor;
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +82,7 @@ class SmartFactorApp extends StatelessWidget {
       child: AppServices(
         buyerServiceFor: buyerServiceFor,
         financingServiceFor: financingServiceFor ?? (_) => MockFinancingService(),
+        assistantServiceFor: assistantServiceFor ?? (_) => MockAssistantService(),
         child: MaterialApp(
           title: 'Smart-Factor',
           debugShowCheckedModeBanner: false,
