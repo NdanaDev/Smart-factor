@@ -18,8 +18,8 @@ class HttpBuyerService implements BuyerService {
   /// The buyer's Zamtel Money wallet the payment comes from (SIMULATION).
   final String payerWallet;
 
-  /// One key per invoice for this app run: a retry after a timeout, or a double tap,
-  /// reuses it, so Zamtel takes the payment once (backend-design rule 5).
+  /// One key per payment attempt: a retry after a lost response reuses it, so Zamtel takes the payment once
+  /// (backend-design rule 5). Dropped as soon as the API answers.
   final Map<String, String> _paymentKeys = {};
 
   /// The API returns at most 100 per page; a buyer's list is read to the end.
@@ -59,11 +59,21 @@ class HttpBuyerService implements BuyerService {
       await _client.post('/invoices/${Uri.encodeComponent(markId)}/decision', bearer: await _token(), body: body)));
 
   @override
-  Future<BuyerPayment> pay(String markId) => _call(() async {
-        final key = _paymentKeys.putIfAbsent(markId, () => 'pay-$markId-${_random()}');
-        return BuyerPayment.fromApi(await _client.post('/invoices/${Uri.encodeComponent(markId)}/payment',
-            bearer: await _token(), body: {'payer_wallet': payerWallet}, headers: {'Idempotency-Key': key}));
-      });
+  Future<BuyerPayment> pay(String markId) async {
+    final key = _paymentKeys.putIfAbsent(markId, () => 'pay-$markId-${_random()}');
+    try {
+      final payment = await _call(() async => BuyerPayment.fromApi(await _client.post('/invoices/${Uri.encodeComponent(markId)}/payment',
+          bearer: await _token(), body: {'payer_wallet': payerWallet}, headers: {'Idempotency-Key': key})));
+      _paymentKeys.remove(markId);   // answered: a later (part) payment is a new payment
+      return payment;
+    } on BuyerException catch (e) {
+      // No answer at all: the payment may have gone through, so the retry must replay the same key.
+      // Any answer from the API, a refusal included, ends this attempt: the backend answers a used key
+      // with IDEMPOTENCY_CONFLICT, so the next attempt needs a new one.
+      if (e.code != ApiException.networkError) _paymentKeys.remove(markId);
+      rethrow;
+    }
+  }
 
   static String _random() {
     final r = Random.secure();
