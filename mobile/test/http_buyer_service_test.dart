@@ -125,4 +125,47 @@ void main() {
     );
     await expectLater(offline.invoices(), throwsA(isA<BuyerException>().having((e) => e.code, 'code', 'NETWORK_ERROR')));
   });
+
+  group('pay() Idempotency-Key', () {
+    final ok = {'status': 'pending', 'collection_id': 'c1', 'reference': 'ZMT-1', 'amount': '58000.00', 'simulated': true};
+    String keyOf(int i) => sent[i].headers['Idempotency-Key']!;
+
+    test('is reused after a lost response (the outcome is unknown, so a retry is a replay)', () async {
+      sent = [];
+      // First attempt: no response at all.
+      final lost = HttpBuyerService(
+        ApiClient(
+          baseUrl: 'http://api.test/api/v1',
+          httpClient: MockClient((req) async {
+            sent.add(req);
+            if (sent.length == 1) throw http.ClientException('down');
+            return json(202, ok);
+          }),
+        ),
+        accessToken: () async => 'acc',
+      );
+      await expectLater(lost.pay('ZRA-MK-000123'), throwsA(isA<BuyerException>()));
+      await lost.pay('ZRA-MK-000123');
+      expect(keyOf(1), keyOf(0));
+    });
+
+    test('is renewed after the API refused the payment (the backend answers a reused key with IDEMPOTENCY_CONFLICT)', () async {
+      final s = service();
+      replies = [
+        json(503, {'error': {'code': 'ZAMTEL_UNAVAILABLE', 'message': 'Nothing was taken: try again shortly'}}),
+        json(202, ok),
+      ];
+      await expectLater(s.pay('ZRA-MK-000123'), throwsA(isA<BuyerException>()));
+      await s.pay('ZRA-MK-000123');
+      expect(keyOf(1), isNot(keyOf(0)));
+    });
+
+    test('is renewed after a payment was accepted, so a later part payment is a new payment', () async {
+      final s = service();
+      replies = [json(202, ok), json(202, ok)];
+      await s.pay('ZRA-MK-000123');
+      await s.pay('ZRA-MK-000123');
+      expect(keyOf(1), isNot(keyOf(0)));
+    });
+  });
 }
