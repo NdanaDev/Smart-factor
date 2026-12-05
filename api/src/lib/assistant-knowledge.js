@@ -43,13 +43,19 @@ const ASKING_ME = new RegExp(`(^|\\b)(please\\s+)?${ACTION}\\b.*\\b(for me|now|r
 const COMMAND = new RegExp(`^\\s*(please\\s+|kindly\\s+)?${ACTION}\\b`, 'i');
 const YOU_DO = new RegExp(`\\b(can|could|will|would)\\s+you\\s+(please\\s+)?${ACTION}\\b`, 'i');
 const HOW_TO = /\b(how\s+(do|can|should|would)\s+i|how\s+to|what\s+(do|should)\s+i|where\s+(do|can)\s+i|steps?\s+to|help\s+me\s+(to\s+)?understand)\b/i;
+// A question the user asks about their own next move ("Should I confirm it now?", "When do I pay?") is not a command.
+const SELF_QUESTION = /^\s*(should|shall|can|could|may|must|do|does|did|is|are|was|has|have|when|why|what|which|who|where)\b(?!\s+you\b)/i;
+// "Update me on …", "Send me my balance", "Show me …" ask for information, not for an action.
+const TELL_ME = /^\s*(please\s+|kindly\s+)?(update|send|show|give|tell)\s+me\b(?!\s+(k\s*\d|\d|money|the\s+money|my\s+money|the\s+advance|my\s+advance|cash))/i;
 const TAX_DECISION = /\b(how\s+much|what)\b.*\b(tax|vat)\b.*\b(owe|liab|payable\s+to\s+zra|must\s+i\s+pay)\b|\b(tax|vat)\s+liabilit/i;
 
 /** A request for the assistant to act, rather than to explain. How-to questions are not refused. */
 export function refusalFor(text) {
   if (TAX_DECISION.test(text)) return 'tax';
   if (HOW_TO.test(text)) return null;
-  if (COMMAND.test(text) || YOU_DO.test(text) || ASKING_ME.test(text)) return 'action';
+  if (YOU_DO.test(text)) return 'action';
+  if (SELF_QUESTION.test(text) || TELL_ME.test(text)) return null;
+  if (COMMAND.test(text) || ASKING_ME.test(text)) return 'action';
   return null;
 }
 
@@ -57,11 +63,12 @@ export function refusalFor(text) {
 
 // Ordered: the first intent with the highest score wins. Words are matched on word boundaries.
 const INTENTS = [
+  { id: 'next_steps', words: ['what do i need to do', 'what should i do', 'what do i do', 'next step', 'next steps', 'what now', 'to do list', 'need my attention', 'needs my attention', 'action needed'] },
   { id: 'greeting', words: ['hi', 'hello', 'hey', 'help', 'what can you do', 'who are you', 'muli shani', 'mwapoleni'] },
   { id: 'notifications', words: ['notification', 'notifications', 'new', 'updates', 'update', 'what happened', 'anything new', 'alerts'] },
   { id: 'vat', words: ['vat', 'tax', 'vat wallet', 'zra payment', 'the 18th'] },
   { id: 'financing', words: ['financing', 'finance', 'advance', 'loan', 'credit', 'lender', 'financing partner', 'interest', 'get paid early', 'cash now'] },
-  { id: 'cash', words: ['cash', 'cash flow', 'cashflow', 'expect', 'expected', 'receive', 'owed', 'owe', 'money coming', 'health', 'summary', 'how am i doing', 'insights', 'business health', 'due', 'payments due', 'my money', 'get paid', 'when will i', 'paid'] },
+  { id: 'cash', words: ['cash', 'cash flow', 'cashflow', 'expect', 'expected', 'receive', 'owed', 'owe', 'money coming', 'health', 'summary', 'how am i doing', 'insights', 'business health', 'due', 'payments due', 'my money', 'get paid', 'when will i', 'paid', 'when will the buyer', 'buyer pay', 'balance', 'how much do i have'] },
   { id: 'invoice_status', words: ['invoice', 'invoices', 'status', 'where is', 'stuck', 'mark id', 'verified', 'rejected', 'frozen', 'disputed', 'settled', 'overdue'] },
   { id: 'payout_wallet', words: ['payout wallet', 'wallet number', 'change wallet', 'change my wallet', 'payout hold', 'held payout', 'hold', 'held', 'payout'] },
   { id: 'settlement', words: ['settlement', 'settle', 'split', 'escrow', 'repaid', 'repayment', 'day 60'] },

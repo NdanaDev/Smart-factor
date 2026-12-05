@@ -58,10 +58,13 @@ describe('assistant knowledge (no services)', () => {
 
   test('refuses requests to act, but not questions about how to do it', () => {
     for (const q of ['Approve my financing', 'please pay my VAT now', 'Can you pay the supplier?', 'Could you change my wallet number',
-      'release the payout for me', 'delete invoice ZRA-MK-000123', 'Will you approve ZRA-MK-000123']) {
+      'release the payout for me', 'delete invoice ZRA-MK-000123', 'Will you approve ZRA-MK-000123', 'send me K5000 now',
+      'Should you pay it for me?', 'Can you send me the advance']) {
       assert.equal(refusalFor(q), 'action', q);
     }
-    for (const q of ['How do I pay VAT?', 'how to change my payout wallet', 'What is an advance?', 'where is my invoice', 'when will I get paid']) {
+    for (const q of ['How do I pay VAT?', 'how to change my payout wallet', 'What is an advance?', 'where is my invoice', 'when will I get paid',
+      'Should I confirm the invoice now?', 'update me on ZRA-MK-000123', 'Send me my balance', 'Is my advance approved yet?',
+      'What do I need to do now?', 'Show me my invoices', 'When should I pay VAT?']) {
       assert.equal(refusalFor(q), null, q);
     }
   });
@@ -130,11 +133,11 @@ describe('POST /assistant/ask', () => {
     const cash = await ask(supplier, 'How much cash can I expect?');
     assert.equal(cash.body.intent, 'cash');
     assert.equal(cash.body.estimate, true);
-    assert.match(cash.body.answer, /K116000.00/);
+    assert.match(cash.body.answer, /K116,000\.00/);
 
     const vat = await ask(supplier, 'What is in my VAT wallet?');
     assert.equal(vat.body.intent, 'vat');
-    assert.match(vat.body.answer, /K16000.00/);
+    assert.match(vat.body.answer, /K16,000\.00/);
     assert.ok(vat.body.details.some((d) => /not your final VAT liability/.test(d)));
 
     const fin = await ask(supplier, 'Can I get financing?');
@@ -186,6 +189,8 @@ test('everyday phrasings reach the right answer', () => {
   const cases = [
     ['when will I get my money', 'cash'], ['why is my payout held', 'payout_wallet'], ['what does frozen mean', 'status_meaning'],
     ['what happens on day 60', 'settlement'], ['is this real money', 'simulation'], ['which invoices need my confirmation', 'invoice_status'],
+    ['What do I need to do now?', 'next_steps'], ['what should I do next', 'next_steps'], ['When will the buyer pay?', 'cash'],
+    ['Send me my balance', 'cash'], ['update me on ZRA-MK-000123', 'invoice_status'],
   ];
   for (const [q, intent] of cases) assert.equal(classify(q, 'supplier').intent, intent, q);
 });

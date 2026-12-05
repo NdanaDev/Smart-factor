@@ -187,10 +187,10 @@ describe('insights (PostgreSQL)', { skip: url ? false : 'set TEST_DATABASE_URL t
     });
 
     test('cash, VAT and financing come from the same figures as /insights', async () => {
-      assert.match((await ask(as.kafue, 'How much cash can I expect?')).answer, /owe you K1210000\.00 on 3 invoice/);
-      assert.match((await ask(as.kafue, 'What is in my VAT wallet?')).answer, /VAT wallet has K16000\.00/);
+      assert.match((await ask(as.kafue, 'How much cash can I expect?')).answer, /owe you K1,210,000\.00 on 3 invoice/);
+      assert.match((await ask(as.kafue, 'What is in my VAT wallet?')).answer, /VAT wallet has K16,000\.00/);
       const fin = await ask(as.kafue, 'Can I get financing?');
-      assert.match(fin.answer, /^1 invoice\(s\) can be financed now, for an indicative advance of about K40000\.00/);
+      assert.match(fin.answer, /^1 invoice\(s\) can be financed now, for an indicative advance of about K40,000\.00/);
       assert.equal(fin.estimate, true);
     });
 

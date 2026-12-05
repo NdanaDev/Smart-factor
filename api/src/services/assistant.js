@@ -1,4 +1,6 @@
 import { ApiError } from '../middleware/errors.js';
+import { money } from '../lib/notify.js';
+import { toNgwee } from '../../../rules-engine/src/index.js';
 import {
   DISCLAIMER, FINANCING_STATE, GLOSSARY, INVOICE_STATUS, STATUS_SCREEN, SUPPORT,
   classify, findMarkId, go, nextStep, refusalFor,
@@ -12,6 +14,9 @@ import {
 // Figures come from /insights and /invoices as they are; the assistant does no arithmetic.
 
 const ROLES = new Set(['supplier', 'buyer']);
+
+/** "1210000.00" -> "K1,210,000.00": formatting only, no arithmetic. */
+const k = (amount) => money(toNgwee(String(amount ?? '0')));
 
 export function createAssistantService({ insights, invoices, notifications }) {
   const reply = (intent, answer, extra = {}) => ({
@@ -60,16 +65,33 @@ export function createAssistantService({ insights, invoices, notifications }) {
       });
     },
 
+    async next_steps(user) {
+      const { items } = await invoices.list(user, { limit: 20 });
+      const todo = items
+        .map((i) => ({ i, next: nextStep(i.status, user.role) }))
+        .filter(({ next }) => next && !/^Nothing/.test(next));
+      if (!todo.length) {
+        return reply('next_steps', items.length ? 'Nothing needs you right now.' : (user.role === 'supplier'
+          ? 'Start by adding a ZRA Smart Invoice.' : 'Nothing needs you right now: no invoices have been sent to you yet.'), {
+          actions: [go(!items.length && user.role === 'supplier' ? 'submit_invoice' : 'home')], sources: ['your invoices'],
+        });
+      }
+      return reply('next_steps', `${todo.length === 1 ? 'One invoice needs' : `${todo.length} invoices need`} you:`, {
+        details: todo.slice(0, 5).map(({ i, next }) => `${i.mark_id}${i.invoice_number ? ` (${i.invoice_number})` : ''}: ${next}`),
+        actions: [go(user.role === 'supplier' ? 'invoices' : 'invoice_review')], sources: ['your invoices'],
+      });
+    },
+
     async cash(user) {
       const ins = await insights.get(user);
       if (user.role === 'supplier') {
-        return reply('cash', `Buyers owe you K${ins.receivables.owed_by_buyers} on ${ins.receivables.invoices} invoice(s). `
-          + `Your operating wallet has K${ins.cash.operating_wallet}, and about K${ins.cash.expected_next_30_days} is expected in the next 30 days (estimate).`, {
+        return reply('cash', `Buyers owe you ${k(ins.receivables.owed_by_buyers)} on ${ins.receivables.invoices} invoice(s). `
+          + `Your operating wallet has ${k(ins.cash.operating_wallet)}, and about ${k(ins.cash.expected_next_30_days)} is expected in the next 30 days (estimate).`, {
           details: hintLines(ins), estimate: true, actions: [go('insights'), go('wallets')], sources: [`your records as of ${ins.as_of}`, ins.cash.explanation],
         });
       }
-      return reply('cash', `You have committed to pay K${ins.payables.committed} on ${ins.payables.invoices} invoice(s). `
-        + `K${ins.due.overdue} is overdue and K${ins.due.next_30_days} is due in the next 30 days.`, {
+      return reply('cash', `You have committed to pay ${k(ins.payables.committed)} on ${ins.payables.invoices} invoice(s). `
+        + `${k(ins.due.overdue)} is overdue and ${k(ins.due.next_30_days)} is due in the next 30 days.`, {
         details: hintLines(ins), actions: [go('payments_due'), go('insights')], sources: [`your records as of ${ins.as_of}`],
       });
     },
@@ -83,8 +105,8 @@ export function createAssistantService({ insights, invoices, notifications }) {
       const ins = await insights.get(user);
       const v = ins.vat;
       const due = v.due_by ? ` It should be paid by ${v.due_by}.` : '';
-      return reply('vat', `Your VAT wallet has K${v.vat_wallet} (K${v.on_its_way} is already on its way to ZRA). `
-        + `VAT set aside and not yet paid: K${v.to_pay}.${due}`, {
+      return reply('vat', `Your VAT wallet has ${k(v.vat_wallet)} (${k(v.on_its_way)} is already on its way to ZRA). `
+        + `VAT set aside and not yet paid: ${k(v.to_pay)}.${due}`, {
         details: [v.explanation, ...hintLines(ins, (h) => h.code.startsWith('VAT'))],
         actions: [go('vat_payment')], sources: [`your VAT wallet as of ${ins.as_of}`], refer_to: /\btax\b/i.test(text) ? SUPPORT.zra : null,
       });
@@ -101,10 +123,10 @@ export function createAssistantService({ insights, invoices, notifications }) {
       const ins = await insights.get(user);
       const f = ins.financing;
       const answer = f.eligible_invoices.length
-        ? `${f.eligible_invoices.length} invoice(s) can be financed now, for an indicative advance of about K${f.indicative_advance} (estimate, not an offer).`
+        ? `${f.eligible_invoices.length} invoice(s) can be financed now, for an indicative advance of about ${k(f.indicative_advance)} (estimate, not an offer).`
         : 'None of your invoices can be financed right now. An invoice can be financed once the buyer has confirmed delivery and committed to a due date.';
       return reply('financing', answer, {
-        details: [...f.eligible_invoices.map((o) => `${o.mark_id}${o.number ? ` (${o.number})` : ''}: about K${o.indicative_advance}, buyer pays by ${o.due_date}`), f.explanation,
+        details: [...f.eligible_invoices.map((o) => `${o.mark_id}${o.number ? ` (${o.number})` : ''}: about ${k(o.indicative_advance)}, buyer pays by ${o.due_date}`), f.explanation,
           'To see where a financing request stands, ask with the invoice\'s Mark ID, e.g. "status of ZRA-MK-000123".'],
         estimate: f.eligible_invoices.length > 0, actions: [go('financing')], sources: [`your records as of ${ins.as_of}`], refer_to: SUPPORT.lender,
       });
