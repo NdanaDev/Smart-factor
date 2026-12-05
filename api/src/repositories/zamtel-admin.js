@@ -137,6 +137,10 @@ export function createZamtelAdminRepository({ db }) {
     },
 
     /** A pending buyer: they finish sign-up themselves (email code, phone code, PIN). */
+    /** A pending admin: no business, no phone; they set a PIN with an email code (auth steps 1, 2 and 7). */
+    createAdmin: (client, { email, role }) =>
+      one(client, "INSERT INTO users (role, email, status) VALUES ($1, $2, 'pending') RETURNING id", [role, email]),
+
     createBuyer: (client, { email, businessId }) =>
       one(client,
         "INSERT INTO users (role, email, business_id, status) VALUES ('buyer', $1, $2, 'pending') RETURNING id", [email, businessId]),

@@ -166,6 +166,44 @@ describe('insights (PostgreSQL)', { skip: url ? false : 'set TEST_DATABASE_URL t
     });
   });
 
+  // POST /assistant/ask on the same records (FR-J): it reads through /insights and /invoices.
+  describe('assistant', () => {
+    const ask = async (token, question) => {
+      const res = await call('POST', '/assistant/ask', token, { question });
+      assert.equal(res.status, 200, question);
+      return res.body;
+    };
+
+    test('explains a financed invoice and its financing in plain language', async () => {
+      const body = await ask(as.kafue, 'Where is ZRA-MK-000123?');
+      assert.equal(body.intent, 'invoice_status');
+      assert.match(body.answer, /^Invoice ZRA-MK-000123 .*has been financed/);
+      assert.ok(body.details.some((d) => /^Financing: /.test(d)), body.details.join(' | '));
+    });
+
+    test("another business's invoice is not found, for a supplier who doesn't own it (FR-J-009)", async () => {
+      const body = await ask(as.ndola, 'status of ZRA-MK-000123');
+      assert.match(body.answer, /can't find invoice ZRA-MK-000123 among your invoices/);
+    });
+
+    test('cash, VAT and financing come from the same figures as /insights', async () => {
+      assert.match((await ask(as.kafue, 'How much cash can I expect?')).answer, /owe you K1,210,000\.00 on 3 invoice/);
+      assert.match((await ask(as.kafue, 'What is in my VAT wallet?')).answer, /VAT wallet has K16,000\.00/);
+      const fin = await ask(as.kafue, 'Can I get financing?');
+      assert.match(fin.answer, /^1 invoice\(s\) can be financed now, for an indicative advance of about K40,000\.00/);
+      assert.equal(fin.estimate, true);
+    });
+
+    test('a buyer sees what waits on them; nobody can make it act', async () => {
+      const mine = await ask(as.lusaka, 'which invoices need my confirmation');
+      assert.equal(mine.intent, 'invoice_status');
+      assert.ok(mine.details.some((d) => d.startsWith('ZRA-MK-000127')));
+      const refused = await ask(as.lusaka, 'Pay ZRA-MK-000123 for me now');
+      assert.equal(refused.refused, true);
+      assert.equal((await call('GET', '/invoices/ZRA-MK-000123', as.lusaka)).body.status, 'financed', 'nothing changed');
+    });
+  });
+
   describe('buyer', () => {
     test('what they owe, when, and what waits on them', async () => {
       const body = await insights(as.lusaka);

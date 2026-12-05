@@ -138,13 +138,23 @@ export function createFinancingRepository({ db }) {
            FROM wallet_balances b JOIN wallets w ON w.id = b.wallet_id
           WHERE b.business_id = $1 AND w.status <> 'closed'`, [businessId]),
 
-    transactionsOf: (walletId, limit = 20) =>
-      all(db,
-        `SELECT t.direction, t.amount_ngwee::text AS amount_ngwee, t.purpose, t.provider_ref, t.created_at, i.mark_id
-           FROM wallet_transactions t
-           LEFT JOIN financing_requests f ON f.id = t.financing_id
-           LEFT JOIN invoices i ON i.id = f.invoice_id
-          WHERE t.wallet_id = $1 ORDER BY t.id DESC LIMIT $2`, [walletId, limit]),
+    /** The newest `limit` transactions of each wallet, in one query (#25), as a Map of wallet id -> rows. */
+    transactionsOfMany: async (walletIds, limit = 20) => {
+      const byWallet = new Map(walletIds.map((id) => [id, []]));
+      if (walletIds.length === 0) return byWallet;
+      const rows = await all(db,
+        `SELECT wallet_id, direction, amount_ngwee, purpose, provider_ref, created_at, mark_id
+           FROM (SELECT t.wallet_id, t.direction, t.amount_ngwee::text AS amount_ngwee, t.purpose, t.provider_ref,
+                        t.created_at, i.mark_id, t.id,
+                        row_number() OVER (PARTITION BY t.wallet_id ORDER BY t.id DESC) AS n
+                   FROM wallet_transactions t
+                   LEFT JOIN financing_requests f ON f.id = t.financing_id
+                   LEFT JOIN invoices i ON i.id = f.invoice_id
+                  WHERE t.wallet_id = ANY($1::uuid[])) recent
+          WHERE n <= $2 ORDER BY id DESC`, [walletIds, limit]);
+      for (const { wallet_id: id, ...t } of rows) byWallet.get(id).push(t);
+      return byWallet;
+    },
 
     // ------------------------------------------------- collections and legs
 
@@ -192,6 +202,21 @@ export function createFinancingRepository({ db }) {
            JOIN wallets w ON w.id = l.destination_wallet_id
           WHERE c.financing_id = $1 ORDER BY l.created_at, l.leg`, [financingId]),
 
+    /** legsOf for several financings in one query (#25): a Map of financing id -> legs, same order. */
+    legsOfMany: async (runner, financingIds) => {
+      const byFinancing = new Map(financingIds.map((id) => [id, []]));
+      if (financingIds.length === 0) return byFinancing;
+      const rows = await all(runner,
+        `SELECT c.financing_id, l.id, l.leg, l.state, l.amount_ngwee::text AS amount_ngwee, l.idempotency_key, l.attempts,
+                l.provider_ref, w.provider_wallet_ref AS destination_ref, c.provider_ref AS collection_ref
+           FROM settlement_legs l
+           JOIN collections c ON c.id = l.collection_id
+           JOIN wallets w ON w.id = l.destination_wallet_id
+          WHERE c.financing_id = ANY($1::uuid[]) ORDER BY l.created_at, l.leg`, [financingIds]);
+      for (const { financing_id: id, ...leg } of rows) byFinancing.get(id).push(leg);
+      return byFinancing;
+    },
+
     /** The most recent buyer payment for a financing (new legs after a hold go on it). */
     latestCollection: (runner, financingId) =>
       one(runner, 'SELECT id, provider_ref FROM collections WHERE financing_id = $1 ORDER BY received_at DESC, created_at DESC LIMIT 1', [financingId]),
@@ -200,5 +225,48 @@ export function createFinancingRepository({ db }) {
       all(runner,
         `SELECT provider_ref, amount_ngwee::text AS amount_ngwee, received_at
            FROM collections WHERE financing_id = $1 ORDER BY received_at`, [financingId]),
+
+    // ------------------------------------------------- payment requests (010)
+
+    paymentRequestByKey: (client, key) =>
+      one(client,
+        `SELECT id, financing_id, status, amount_ngwee::text AS amount_ngwee, provider_ref
+           FROM payment_requests WHERE idempotency_key = $1`, [key]),
+
+    /** The pending request for a financing, with how long ago it was made. */
+    pendingPaymentRequest: (client, financingId) =>
+      one(client,
+        `SELECT id, provider_ref, created_at, extract(epoch FROM now() - created_at) AS age_seconds
+           FROM payment_requests WHERE financing_id = $1 AND status = 'pending'`, [financingId]),
+
+    insertPaymentRequest: (client, { financingId, userId, key, amountNgwee }) =>
+      one(client,
+        `INSERT INTO payment_requests (financing_id, requested_by, idempotency_key, amount_ngwee)
+         VALUES ($1, $2, $3, $4) RETURNING id, financing_id, status, amount_ngwee::text AS amount_ngwee, provider_ref`,
+        [financingId, userId, key, amountNgwee]),
+
+    /** Moves a request on; a request that already ended stays as it is. */
+    endPaymentRequest: (runner, id, status) =>
+      runner.query("UPDATE payment_requests SET status = $2 WHERE id = $1 AND status = 'pending'", [id, status]),
+
+    setPaymentRequestRef: (runner, id, providerRef) =>
+      runner.query('UPDATE payment_requests SET provider_ref = $2 WHERE id = $1 AND provider_ref IS NULL', [id, providerRef]),
+
+    /** A collection was recorded: the request with its reference, else the pending one, is received. */
+    paymentReceived: async (client, financingId, providerRef) => {
+      const byRef = await client.query(
+        "UPDATE payment_requests SET status = 'received' WHERE provider_ref = $1 AND status IN ('pending', 'expired')", [providerRef]);
+      if (byRef.rowCount) return;
+      await client.query(
+        "UPDATE payment_requests SET status = 'received', provider_ref = $2 WHERE financing_id = $1 AND status = 'pending'",
+        [financingId, providerRef]);
+    },
+
+    /** Money Zamtel received that can't be applied. Returns its id, or null for a repeated callback. */
+    insertUnmatched: async (client, { providerRef, markId, financingId, payerTpin, amountNgwee, reason, event, receivedAt }) =>
+      (await one(client,
+        `INSERT INTO unmatched_collections (provider_ref, mark_id, financing_id, payer_tpin, amount_ngwee, reason, event, received_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (provider_ref) DO NOTHING RETURNING id`,
+        [providerRef, markId, financingId, payerTpin, amountNgwee, reason, event, receivedAt]))?.id ?? null,
   };
 }

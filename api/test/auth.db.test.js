@@ -330,6 +330,15 @@ describe('sign-up and sign-in (PostgreSQL)', { skip: url ? false : 'set TEST_DAT
       const login = await post('/auth/login', { identifier: ADMIN_EMAIL, pin: '7391' });
       assert.equal(login.status, 200);
     });
+
+    test("the dashboard's PIN setup only works for an admin account, and creates nothing otherwise", async () => {
+      const unknown = await post('/auth/email-code', { email: 'stranger@auth.test', admin: true });
+      assert.deepEqual([unknown.status, unknown.body.error.code], [404, 'ADMIN_NOT_FOUND']);
+      assert.equal((await sql.query("SELECT count(*)::int AS n FROM users WHERE email = 'stranger@auth.test'")).rows[0].n, 0);
+      // An existing supplier's email is refused the same way: no code is sent to them.
+      const supplier = await post('/auth/email-code', { email: 'chanda@auth.test', admin: true });
+      assert.equal(supplier.body.error.code, 'ADMIN_NOT_FOUND');
+    });
   });
 
   describe('sign-in', () => {

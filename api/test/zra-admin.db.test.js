@@ -29,7 +29,7 @@ describe('ZRA-Admin businesses (PostgreSQL + mock VSDC)', { skip: url ? false : 
   test('lists every business with its stored status and what the VSDC says now', async () => {
     const res = await api.request('GET', BASE, { token: as.zra });
     assert.equal(res.status, 200);
-    assert.deepEqual([...tpins(res)].sort(), ['1000000001', '1000000002', '1000000003', '1000000004', '1000000009']);
+    assert.deepEqual([...tpins(res)].sort(), ['1000000001', '1000000002', '1000000003', '1000000004', '1000000005', '1000000006', '1000000007', '1000000009']);
     const kafue = res.body.items.find((b) => b.tpin === '1000000001');
     assert.equal(kafue.name, 'Kafue Demo Supplies Ltd');
     assert.deepEqual(kafue.roles, ['supplier']);
@@ -53,8 +53,8 @@ describe('ZRA-Admin businesses (PostgreSQL + mock VSDC)', { skip: url ? false : 
       if (!res.body.next_cursor) break;
       cursor = `&cursor=${res.body.next_cursor}`;
     }
-    assert.equal(seen.length, 5);
-    assert.equal(new Set(seen).size, 5);
+    assert.equal(seen.length, 8);
+    assert.equal(new Set(seen).size, 8);
   });
 
   test('marking a supplier non-compliant blocks new financing, is audited, and is flagged against the VSDC', async () => {
