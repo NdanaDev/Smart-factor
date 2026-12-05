@@ -21,7 +21,7 @@ export function ZamtelDashboardPage() {
       <ErrorBanner error={error} onRetry={reload} />
       <div className="kpis">
         <Kpi label="Advances outstanding" value={kwacha(data.advances_outstanding)} note={`${data.financings_outstanding} financings`} />
-        <Kpi label="Interest due" value={kwacha(data.interest_due)} note="2% flat per advance, to the financing partner" />
+        <Kpi label="Interest due" value={kwacha(data.interest_due)} note="Flat per advance, to the financing partner" />
         <Kpi label="Escrow balance" value={kwacha(data.escrow_balance)} note="Zamtel escrow account" />
         <Kpi label="Needs action" value={needsAction} tone={needsAction ? 'bad' : undefined} note="referred · held · failed · overdue · on hold" />
       </div>

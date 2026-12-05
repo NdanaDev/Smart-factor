@@ -98,7 +98,7 @@ class _OfferScreenState extends State<OfferScreen> {
           _Row('Advance today', q.advance, strong: true),
           _Row('→ Operating wallet', q.operating, indent: true),
           _Row('→ Restricted VAT wallet', q.vatSetAside, indent: true),
-          _Row('Interest (2%, flat for the term)', q.interest),
+          _Row('Interest, flat for the term', q.interest),
           _Row('Repaid from the buyer\'s payment', q.repayment),
         ]),
         const SizedBox(height: 8),

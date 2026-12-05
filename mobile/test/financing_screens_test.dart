@@ -108,6 +108,16 @@ void main() {
     expect(find.text('Awaiting buyer payment'), findsWidgets);
   });
 
+  testWidgets('offer: the interest rate is not hard-coded (the API sends the amount, not a rate)', (tester) async {
+    final service = MockFinancingService();
+    final invoice = (await service.invoices()).first;
+    await tester.pumpWidget(_app(OfferScreen(service: service, invoice: invoice)));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('2%'), findsNothing);
+    expect(find.textContaining('Interest'), findsWidgets);
+  });
+
   testWidgets('an invoice that is not ready shows the reasons instead of an offer', (tester) async {
     final service = MockFinancingService();
     final waiting = (await service.invoices()).last;
