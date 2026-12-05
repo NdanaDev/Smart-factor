@@ -92,12 +92,12 @@ after(async () => {
 });
 
 describe('001 auth', () => {
-  test('seeds the five demo businesses and two admins', async () => {
+  test('seeds the eight demo businesses and two admins', async () => {
     const { rows } = await q(
       `select (select count(*)::int from businesses) businesses,
               (select count(*)::int from users where role in ('zamtel_admin','zra_admin')) admins`,
     );
-    assert.deepEqual(rows[0], { businesses: 5, admins: 2 });
+    assert.deepEqual(rows[0], { businesses: 8, admins: 2 });
   });
 
   test('a supplier cannot be active before sign-up is finished', () =>
