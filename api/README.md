@@ -57,7 +57,7 @@ A **session** is `{ access_token, token_type: "Bearer", expires_in: 900, refresh
 
 Admins use steps 1, 2 and 7 only. Two are seeded (`zamtel.admin@smart-factor.test`, `zra.admin@smart-factor.test`); more are added by an admin of the same institution (`POST /admin/admins`). Admins never sign up. The admin dashboard sends `{ email, admin: true }` in step 1: only an existing admin account gets a code, and any other email gets `404 ADMIN_NOT_FOUND` with nothing created. `next_step` tells the app which screen to show.
 
-**Codes in development:** without `SMTP_URL` and `AT_API_KEY`, codes are printed to the API console. With `AUTH_DEV_CODES=true` they are also returned as `dev_code`, so screens can be tested without email or SMS (refused when `NODE_ENV=production`).
+**Codes in development:** without `SMTP_URL` and `AT_API_KEY`, codes are printed to the API console. With `AUTH_DEV_CODES=true` they are also returned as `dev_code`, so screens can be tested without email or SMS (refused when `NODE_ENV=production`). A seeded admin's code is **not** returned unless `AUTH_DEV_ADMIN_CODES=true` is also set: otherwise anyone who knows an admin email could set that admin's PIN. Otherwise the admin reads the code from their inbox or the API console.
 
 Main errors: `CODE_INVALID` (with `attempts_left`), `CODE_EXPIRED`, `TOO_MANY_ATTEMPTS` (429), `SIGNUP_STEP_OUT_OF_ORDER` (with `next_step`), `SIGNUP_EXPIRED`, `ACCOUNT_EXISTS`, `PHONE_IN_USE`, `ROLE_MISMATCH`, `TAXPAYER_NOT_FOUND`, `PIN_INVALID`, `ACCOUNT_LOCKED` (5 wrong PINs, 15 minutes), `ACCOUNT_SUSPENDED`, `VSDC_UNAVAILABLE`.
 

@@ -63,6 +63,7 @@ export async function startStack(settings = {}) {
     VSDC_URL: vsdc.url, LENDER_URL: lender.url, ZAMTEL_URL: zamtel.url,
     ZAMTEL_CALLBACK_SECRET: secret,
     AUTH_DEV_CODES: 'true',
+    AUTH_DEV_ADMIN_CODES: 'true',   // the e2e story signs the seeded admins in with the code from the response
     JOBS_ENABLED: 'false',
     PAYOUT_HOLD_DAYS: String(settings.payoutHoldDays ?? 14),
   });

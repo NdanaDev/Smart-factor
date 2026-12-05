@@ -68,7 +68,7 @@ export function buildServices({ db, config, fetch = globalThis.fetch, overrides 
 
   const auth = createAuthService({
     repo: createAuthRepository({ db }), vsdc, mailer, sms,
-    jwtSecret: config.jwtSecret, devCodes: config.devCodes ?? false, settings: overrides.authSettings,
+    jwtSecret: config.jwtSecret, devCodes: config.devCodes ?? false, devAdminCodes: config.devAdminCodes ?? false, settings: overrides.authSettings,
   });
   const invoiceRepo = createInvoiceRepository({ db });
   // Every audit event can notify the people it concerns, in the same transaction (lib/notify.js).

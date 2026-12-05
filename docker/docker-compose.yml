@@ -54,6 +54,8 @@ services:
       SERVICE_TIMEOUT_MS: "5000"
       # Sign-up codes come back in API responses, so screens can be tested without email or SMS.
       AUTH_DEV_CODES: ${AUTH_DEV_CODES:-true}
+      # Local only: also return the seeded admins' codes so the admin screens can be tried. Never on a public server.
+      AUTH_DEV_ADMIN_CODES: ${AUTH_DEV_ADMIN_CODES:-true}
       SMTP_URL: ${SMTP_URL:-}
       AT_USERNAME: ${AT_USERNAME:-sandbox}
       AT_API_KEY: ${AT_API_KEY:-}
