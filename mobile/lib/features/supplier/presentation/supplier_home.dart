@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme.dart';
 import '../../../core/widgets/app_banner.dart';
 import '../../../core/widgets/simulation.dart';
+import '../../assistant/data/assistant_service.dart';
+import '../../assistant/presentation/assistant_chat.dart';
 import '../../auth/data/auth_models.dart';
 import '../../financing/data/financing_models.dart';
 import '../../financing/data/financing_service.dart';
+import '../../financing/presentation/payout_wallet_screen.dart';
 import '../../financing/presentation/supplier_invoices.dart';
+import '../../financing/presentation/vat_payment_screen.dart';
 import '../../financing/presentation/wallets_screen.dart';
 import '../../home/account_button.dart';
 import 'add_invoice_screen.dart';
@@ -15,12 +18,15 @@ import 'add_invoice_screen.dart';
 /// visibly separate, then the invoices, each with its state. An invoice the
 /// buyer has committed to pay opens "Get paid early" (Module 3).
 class SupplierHome extends StatefulWidget {
-  const SupplierHome({super.key, required this.profile, required this.financing});
+  const SupplierHome({super.key, required this.profile, required this.financing, required this.assistant});
 
   final Profile profile;
 
   /// Invoices, financing and wallets for the signed-in supplier.
   final FinancingService financing;
+
+  /// The Virtual Assistant (FR-J), on the Assistant tab.
+  final AssistantService assistant;
 
   @override
   State<SupplierHome> createState() => _SupplierHomeState();
@@ -29,6 +35,32 @@ class SupplierHome extends StatefulWidget {
 class _SupplierHomeState extends State<SupplierHome> {
   int _tab = 0;
 
+  // Kept here so the conversation is still there after a look at another tab.
+  final _conversation = AssistantConversation();
+
+  /// Opens the screen an assistant answer points to.
+  void _openFromAssistant(AssistantAction action) {
+    Widget? page;
+    var tab = 0;
+    switch (action.screen) {
+      case 'submit_invoice':
+        page = AddInvoiceScreen(service: widget.financing);
+      case 'vat_payment':
+        page = VatPaymentScreen(service: widget.financing);
+      case 'payout_wallet':
+        page = PayoutWalletScreen(service: widget.financing);
+      case 'invoices' || 'invoice' || 'financing':
+        tab = 1;   // financing starts from the invoice
+      case 'wallets':
+        tab = 2;
+    }
+    if (page != null) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => page!));
+    } else {
+      setState(() => _tab = tab);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final business = widget.profile.business;
@@ -36,10 +68,12 @@ class _SupplierHomeState extends State<SupplierHome> {
       _HomeTab(business: business, service: widget.financing),
       SupplierInvoices(service: widget.financing),
       WalletsTab(service: widget.financing),
-      const _ComingSoon(
-          icon: Icons.chat_bubble_outline,
-          title: 'Assistant',
-          text: 'Ask about an invoice, your wallets or your next VAT return.'),
+      AssistantChat(
+        service: widget.assistant,
+        suggestions: AssistantChat.supplierSuggestions,
+        conversation: _conversation,
+        onAction: _openFromAssistant,
+      ),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -148,35 +182,6 @@ class _HomeTabState extends State<_HomeTab> {
         const SizedBox(height: 8),
         SupplierInvoices(key: _invoices, service: widget.service, embedded: true, onChanged: _refresh),
       ],
-      ),
-    );
-  }
-}
-
-class _ComingSoon extends StatelessWidget {
-  const _ComingSoon({required this.icon, required this.title, required this.text});
-
-  final IconData icon;
-  final String title;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 40, color: AppColors.muted),
-            const SizedBox(height: 10),
-            Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 6),
-            Text(text, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
-            const SizedBox(height: 6),
-            const Text('Coming in a later release.', style: TextStyle(color: AppColors.muted, fontSize: 12)),
-          ],
-        ),
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_services.dart';
 import '../../core/roles.dart';
 import '../admin/presentation/admin_home.dart';
+import '../assistant/presentation/assistant_screen.dart';
 import '../auth/data/auth_models.dart';
 import '../buyer/presentation/buyer_home.dart';
 import '../supplier/presentation/supplier_home.dart';
@@ -18,11 +19,18 @@ class RoleHome extends StatelessWidget {
   Widget build(BuildContext context) {
     final profile = session.profile;
     return switch (profile.user.role) {
-      AppRole.supplier => SupplierHome(profile: profile, financing: AppServices.of(context).financingServiceFor(profile)),
+      AppRole.supplier => SupplierHome(
+          profile: profile,
+          financing: AppServices.of(context).financingServiceFor(profile),
+          assistant: AppServices.of(context).assistantServiceFor(profile),
+        ),
       AppRole.buyer => BuyerHome(
           service: AppServices.of(context).buyerServiceFor(profile),
           buyerName: profile.business?.name ?? 'Buyer',
-          actions: const [AccountButton()],
+          actions: [
+            AssistantButton(service: AppServices.of(context).assistantServiceFor(profile)),
+            const AccountButton(),
+          ],
         ),
       AppRole.zamtelAdmin || AppRole.zraAdmin => AdminHome(profile: profile),
     };
