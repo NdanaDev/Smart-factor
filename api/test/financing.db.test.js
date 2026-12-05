@@ -390,6 +390,30 @@ describe('financing end to end (PostgreSQL)', { skip: url ? false : 'set TEST_DA
       assert.equal((await call('GET', '/financing', as.zamtelAdmin)).body.items.length, 5);
     });
 
+    test('a list shows each financing exactly as its own page does', async () => {
+      const { items } = (await call('GET', '/financing', as.zamtelAdmin)).body;
+      for (const item of items) {
+        assert.deepEqual(item, (await call('GET', `/financing/${item.financing_id}`, as.zamtelAdmin)).body, item.mark_id);
+      }
+    });
+
+    test('the financing list and the wallets cost the same number of queries however many items there are (#25)', async () => {
+      let queries = 0;
+      const counting = { ...db, query: (text, params) => { queries += 1; return db.query(text, params); } };
+      const config = { ...testConfig({ databaseUrl: 'set' }), services: { vsdc: null, lender: null, zamtel: null } };
+      const { financing } = buildServices({ db: counting, config });
+
+      const { items } = await financing.list({ role: 'zamtel_admin', businessId: null }, { limit: 20 });
+      assert.equal(items.length, 5);
+      assert.equal(queries, 2, 'the financings, then all their payout legs');
+
+      const { rows: [kafue] } = await sql("SELECT id FROM businesses WHERE tpin = '1000000001'");
+      queries = 0;
+      const wallets = await financing.wallets({ role: 'supplier', businessId: kafue.id });
+      assert.ok(wallets.operating.transactions.length > 0 && wallets.vat.transactions.length > 0);
+      assert.equal(queries, 2, 'the wallets, then both wallets\' transactions');
+    });
+
     test('every state change is in the audit chain, and the chain is intact', async () => {
       const { rows } = await sql("SELECT event_type FROM audit_events WHERE mark_id = 'ZRA-MK-000123' ORDER BY event_id");
       const events = rows.map((r) => r.event_type);
