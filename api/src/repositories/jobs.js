@@ -57,9 +57,10 @@ export function createJobRepository({ db }) {
     pastDue: (asOf = null) =>
       all(db,
         `SELECT f.id, f.invoice_id, i.mark_id, i.status AS invoice_status, to_char(f.due_date, 'YYYY-MM-DD') AS due_date,
-                i.total_ngwee::text AS total_ngwee, i.buyer_tpin,
+                coalesce(a.gross_ngwee, i.total_ngwee)::text AS total_ngwee, i.buyer_tpin,
                 (SELECT coalesce(sum(amount_ngwee), 0) FROM collections c WHERE c.financing_id = f.id)::text AS collected_ngwee
            FROM financing_requests f JOIN invoices i ON i.id = f.invoice_id
+           LEFT JOIN credit_note_adjustments a ON a.financing_id = f.id
           WHERE f.state = 'awaiting_buyer_payment' AND f.due_date < coalesce($1::date, current_date)
           ORDER BY f.due_date, f.id`, [asOf]),
 
