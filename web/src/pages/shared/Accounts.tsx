@@ -36,7 +36,7 @@ export function Accounts() {
 
   return (
     <>
-      <PageHead title="Accounts" sim={false}>
+      <PageHead title="Accounts">
         <button type="button" className="btn out" onClick={() => setAddingAdmin(true)}>
           Add {user ? roleLabel(user.role) : 'admin'}
         </button>

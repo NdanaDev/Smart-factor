@@ -51,12 +51,11 @@ export function ErrorBanner({ error, onRetry }: { error: unknown; onRetry?: () =
   );
 }
 
-export function PageHead({ title, sim = true, children }: { title: ReactNode; sim?: boolean; children?: ReactNode }) {
+export function PageHead({ title, children }: { title: ReactNode; children?: ReactNode }) {
   return (
     <div className="dhead">
       <h1 className="t">{title}</h1>
       {children}
-      {sim && <Sim />}
     </div>
   );
 }

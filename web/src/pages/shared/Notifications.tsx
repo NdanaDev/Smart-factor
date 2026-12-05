@@ -61,7 +61,7 @@ export function Notifications() {
 
   return (
     <>
-      <PageHead title="Notifications" sim={false}>
+      <PageHead title="Notifications">
         {unread > 0 && (
           <button type="button" className="btn out" onClick={() => void markAll()}>
             Mark all read ({unread})
