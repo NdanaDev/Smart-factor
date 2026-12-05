@@ -52,13 +52,13 @@ export function SettlementDetail() {
           <KV label="→ VAT wallet" indent>
             {kwacha(f.offer.vat_set_aside)}
           </KV>
-          <KV label="Interest (2% flat)">{kwacha(f.offer.interest)}</KV>
+          <KV label="Interest (flat)">{kwacha(f.offer.interest)}</KV>
           <KV label="Repayment from escrow" strong>
             {kwacha(f.offer.repayment)}
           </KV>
           <KV label="Due">
             {day(f.offer.due_date)}
-            {f.offer.term_days !== null && ` · ${f.offer.term_days} days (max 90)`}
+            {f.offer.term_days !== null && ` · ${f.offer.term_days} days`}
           </KV>
           <p className="sub">{f.offer.terms_note}</p>
         </Panel>
