@@ -28,7 +28,7 @@ The whole story works end to end on a real phone against the deployed backend: a
 | The free server **sleeps after ~15 min**; the first request takes up to ~50 s. The app waits up to 60 s. | Instant during the demo. | Open `/api/v1/health` a minute before presenting; or move to a paid instance for demo day. | Whoever presents | P1 |
 | The free **database expires 30 days** after creation (early January 2027). | It lasts until judging is over. | Upgrade it, or recreate it before it expires. | Ephraim | P1 |
 | **George's old Render service** (`smart-factor-backend.onrender.com`) still runs the old repo. | One backend address. | George deletes it. | George | P2 |
-| The **web dashboards** run only on a PC (`npm run dev`), not online. | Admins open them from any browser. | Deploy `web/` as a Render static site with a rewrite of `/api/*` to the backend (no CORS change needed). | Kondwani / Ephraim | P1 |
+| The **web dashboards** are online at <https://smart-factor-web.vercel.app> (Vercel; `/api/*` is passed on to the Render backend, so no CORS). Deployed by hand from a PC. | Same, redeploying on every push to `frontend`. | In Vercel: Settings → Environments → Production → branch `frontend`. | Ephraim | done |
 | The **app** is installed from a debug build over USB. | Testers install a release APK. | `flutter build apk --release --dart-define=API_BASE_URL=https://smart-factor-backend-oqeo.onrender.com/api/v1`, share the APK. | Ephraim | P1 |
 
 ## 3. Sign-up and sign-in
@@ -58,7 +58,7 @@ The whole story works end to end on a real phone against the deployed backend: a
 
 | Now | Should be | To do | Owner | P |
 | --- | --- | --- | --- | --- |
-| Zamtel-Admin and ZRA-Admin dashboards built (React): payments, lending queue, escrow, holds, accounts, compliance, VAT oversight, credit-note reviews, flags, audit log. | Same, **online** (see Deployment). | Deploy. | Kondwani | P1 |
+| Zamtel-Admin and ZRA-Admin dashboards built (React): payments, lending queue, escrow, holds, accounts, compliance, VAT oversight, credit-note reviews, flags, audit log. Online at <https://smart-factor-web.vercel.app>. | Same. | — | Kondwani | done |
 | On a Windows PC the dev server fails with "Cannot find native binding" (the lockfile was made on another OS). | `npm ci` works everywhere. | Regenerate `web/package-lock.json` so it lists every platform's binding, or note `npm i --no-save @rolldown/binding-win32-x64-msvc@<version>`. | Kondwani | P2 |
 
 ## 7. Intelligence (Module 4)

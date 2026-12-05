@@ -27,7 +27,9 @@ npm run build             # dist/, served as static files
 
 **Deploying the build** on another origin than the API needs either a reverse proxy that sends `/api/v1` to the API (simplest), or `VITE_API_BASE_URL=https://…/api/v1` at build time **and** CORS for that origin on the API, which it doesn't have yet.
 
-**On Vercel:** `vercel.json` is that reverse proxy. Import the repository at vercel.com with **Root Directory** `web` and branch `frontend` (Vite is detected; build `npm run build`, output `dist`). `/api/*` is passed on to the Render backend by Vercel's servers, so the browser only ever talks to the Vercel address and the API needs no CORS. Other paths fall back to `index.html`. If the backend moves, change the address in `vercel.json`.
+**Live:** <https://smart-factor-web.vercel.app> (Vercel project `smart-factor-web`, Root Directory `web`).
+
+**On Vercel:** `vercel.json` is that reverse proxy. Deploy from the repository root with `npx vercel deploy --prod` (`.vercelignore` uploads only `web/`), or connect the repository with **Root Directory** `web` and production branch `frontend`. `/api/*` is passed on to the Render backend by Vercel's servers, so the browser only ever talks to the Vercel address and the API needs no CORS. Other paths fall back to `index.html`. If the backend moves, change the address in `vercel.json`.
 
 ## Signing in
 

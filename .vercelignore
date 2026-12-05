@@ -1,0 +1,3 @@
+# Vercel builds only the admin web app (Root Directory: web).
+/*
+!/web

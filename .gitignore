@@ -46,3 +46,5 @@ Thumbs.db
 *.avi
 *.prproj
 *.aep
+.vercel
+.env.local
