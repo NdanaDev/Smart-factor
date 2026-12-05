@@ -31,6 +31,14 @@ All services are **simulations**. Amounts are in Zambian kwacha as decimal strin
 | Buyer decision | `pending` · `confirmed` · `disputed` · `clarification_requested` |
 | Commitment | `none` · `committed` |
 
+### User roles
+
+| Field | Values |
+| --- | --- |
+| `role` | `supplier` · `buyer` · `zamtel_admin` · `zra_admin` |
+
+Carried in every session token. See [roles-and-auth.md](roles-and-auth.md).
+
 ### Invoice submission
 
 The supplier enters the **Mark ID**, the **buyer TPIN** and the **gross amount**. Verification compares the buyer TPIN and gross amount with the VSDC record; any difference is a mismatch (FR-C-005, FR-I-002). All other invoice values come from the VSDC record.
@@ -67,25 +75,28 @@ Every mock response carries the header `X-Simulation` naming the mock (e.g. `X-S
 | `GET` | `/vsdc/invoices/{mark_id}/credit-notes` | List of credit notes; `404 INVOICE_NOT_FOUND` if the invoice is unknown |
 | `GET` | `/vsdc/taxpayers/{tpin}` | `{ "tpin", "name", "role": "supplier" \| "buyer", "compliant": true/false }` for the sign-up TPIN check; `404 TAXPAYER_NOT_FOUND` if unknown |
 | `GET` | `/vsdc/taxpayers/{tpin}/compliance` | `{ "tpin", "compliant": true/false }`; `404 TAXPAYER_NOT_FOUND` if unknown |
-| `POST` | `/lender/advances` | Body `{ mark_id, advance_rate }` → `{ advance_id, advance_amount, fee_amount, status }` |
-| `POST` | `/zamtel/collections` | Body `{ mark_id, payer_tpin, amount }` → `{ collection_id, status }` |
-| `POST` | `/zamtel/payouts` | Body `{ wallet_id, amount, purpose }` → `{ payout_id, status }`; `purpose` is `operating`, `vat_wallet`, `lender_repayment` |
+| `POST` | `/lender/advances` | The licensed lender (never shown to users). Body and response in [financing-design.md](financing-design.md#licensed-lender-lender-ephraim-mock); `decision` is `approved`, `declined` or `referred` |
+| `GET` | `/lender/advances/{advance_id}` | Current decision, for `referred` requests |
+| `POST` | `/zamtel/collections` | Buyer payment into the Zamtel escrow account. Body `{ mark_id, payer_tpin, amount }` → `{ collection_id, status }` |
+| `POST` | `/zamtel/payouts` | Body `{ wallet_id, amount, purpose }` → `{ payout_id, status }`; `purpose` is `advance_operating`, `advance_vat`, `lender_repayment`, `supplier_residual`, `vat_payment`. Settlement payouts are released from the escrow (collection) account; full shape in [financing-design.md](financing-design.md#zamtel-money-zamtel-ephraim-mock) |
 
 ## Rules engine outputs (Ephraim)
 
-`quote_advance(invoice, advance_rate=0.80, fee_rate=0.025)` →
+`quote_advance(invoice, advance_rate=0.80, interest_rate=0.02, max_term_days=90)` →
 
 ```json
 {
   "advance_amount": "80000.00",
-  "fee_amount": "2000.00",
+  "interest_amount": "1600.00",
   "vat_wallet_amount": "16000.00",
   "operating_wallet_amount": "64000.00",
-  "repayment_amount": "82000.00"
+  "repayment_amount": "81600.00"
 }
 ```
 
-`settle(invoice, advance)` → `{ "to_lender": "82000.00", "to_supplier": "34000.00" }`
+`settle(invoice, advance)` → `{ "to_lender": "81600.00", "to_supplier": "34400.00" }`
+
+Interest is a flat 2% of the advance for the whole term. Financing is refused if the due date is more than 90 days away.
 
 ## Audit event
 

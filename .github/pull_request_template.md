@@ -12,7 +12,7 @@
 
 ## Checklist
 
-- [ ] Target branch is `develop` (only the team leader targets `main`)
+- [ ] Target branch is `frontend` (app) or `backend` (server); only the team leader and docs-only PRs target `main`
 - [ ] No changes to README, CONTRIBUTING, `.github/` or `scripts/` without the team leader's approval
 
 - [ ] Builds and runs locally

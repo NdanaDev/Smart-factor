@@ -4,13 +4,14 @@ Application Development: Division of Work
 
 # Overview
 
-The application is divided into five work areas, each with one responsible team member.
+The application is divided into six work areas, each with one responsible team member. Ephraim owns both Module 3 and the database and authentication.
 
 | **Module**                                              | **Responsible** |
 |---------------------------------------------------------|-----------------|
 | 1\. Authentication, User Management and Supplier Module | George          |
 | 2\. Buyer Module and Invoice Verification               | Kelvin          |
 | 3\. Financing, Wallet and Settlement Engine             | Ephraim         |
+| Database and Authentication (PostgreSQL)                | Ephraim         |
 | 4\. Intelligence, Security and Oversight Module         | Kondwani        |
 | 5\. Quality Assurance                                   | Rhoda           |
 
@@ -18,7 +19,7 @@ The application is divided into five work areas, each with one responsible team 
 
 **Responsible:** George
 
-- Registration, login and user profiles.
+- Registration and login screens, and user profiles (the database and auth API behind them are built by Ephraim).
 
 - Supplier dashboard.
 
@@ -48,6 +49,16 @@ The application is divided into five work areas, each with one responsible team 
 
 - Split settlement.
 
+# Database and Authentication (PostgreSQL)
+
+**Responsible:** Ephraim
+
+- PostgreSQL schema, migrations and seed data (including the Zamtel-Admin and ZRA-Admin accounts).
+
+- Auth API: email and SMS codes, hashed PINs, sessions.
+
+- Role-based access for the four roles: Supplier, Buyer, Zamtel-Admin and ZRA-Admin.
+
 # 4. Intelligence, Security and Oversight Module
 
 **Responsible:** Kondwani
@@ -60,7 +71,7 @@ The application is divided into five work areas, each with one responsible team 
 
 - Audit logs.
 
-- Oversight dashboard.
+- ZRA-Admin oversight dashboard and Zamtel-Admin payments dashboard.
 
 # 5. Quality Assurance
 

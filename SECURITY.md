@@ -4,7 +4,7 @@ Smart-Factor handles (simulated) tax and payment data, so the repository follows
 
 ## Secrets
 
-- Never commit API keys, Supabase service-role keys, passwords or tokens.
+- Never commit API keys, database URLs or passwords, JWT signing keys, SMTP passwords or tokens.
 - Keep local values in `.env` files (ignored by git). Share them with the team privately, never in issues, PRs or chat screenshots.
 - If a secret is committed by mistake, tell the leader immediately; the key must be rotated, not just deleted from the code.
 
@@ -16,7 +16,8 @@ Smart-Factor handles (simulated) tax and payment data, so the repository follows
 ## Code
 
 - All money calculations live in the rules engine and must have unit tests.
-- Database access is restricted by Supabase Row Level Security; the app never uses the service-role key.
+- The app never connects to PostgreSQL directly; it goes through the auth API, which checks the user's role on every request. PostgreSQL row-level security policies back this up.
+- PINs and one-time codes are stored only as salted hashes.
 - Every state change (invoice added, approval, advance, credit note, settlement) is written to the hash-chained audit log.
 
 ## Reporting a problem

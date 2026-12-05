@@ -57,11 +57,10 @@ The platform serves VAT-registered SME suppliers, corporate buyers, a Bank of Za
 |-----------|------------------------------------------------------------------------------------------------------------------------------|------------------|-----------------------------|
 | **ST-01** | Supplier (VAT-registered SME): submits Smart Invoices, views verification results, requests financing and tracks settlement. | Primary          | MVP                         |
 | **ST-02** | Corporate buyer: reviews invoice and delivery details, confirms or disputes the transaction, and records payment commitment. | Primary          | MVP                         |
-| **ST-03** | Licensed finance partner: assesses financing requests, sets terms/limits, funds approved advances and receives repayment.    | External partner | Integration / simulated MVP |
-| **ST-04** | Zamtel Money/payment operations: provides approved wallet, collection, payment and split-payout services.                    | External partner | Integration / simulated MVP |
-| **ST-05** | ZRA/oversight role: authorised invoice verification and compliance visibility, subject to approved access.                   | Oversight        | Sandbox MVP                 |
-| **ST-06** | Platform administrator: manages users, roles, configuration, support and operational monitoring.                             | Internal         | MVP                         |
-| **ST-07** | Risk/compliance officer: reviews flagged activity, exceptions, suspicious changes and audit history.                         | Internal         | MVP                         |
+| **ST-03** | Zamtel-Admin (Zamtel Money operations): manages user accounts, wallets, collections, payouts and settlement; releases held payouts. | Internal         | MVP                         |
+| **ST-04** | ZRA-Admin (ZRA oversight): views invoice verification and compliance, tracks VAT remittance, reviews credit-note and risk flags and the audit history. | Oversight        | Sandbox MVP                 |
+
+> **Team decision (2026-12-04):** the system has four user roles: Supplier, Buyer, Zamtel-Admin and ZRA-Admin. The licensed finance partner, the Zamtel Money payment rail and the ZRA VSDC are simulated services, not users. The platform administrator and risk/compliance officer roles are covered by the two admin roles. A BoZ-licensed lender funds each advance behind the scenes (2% flat interest, terms of at most 90 days; a mock in the prototype), so BR-03 holds. Users deal only with Smart-Factor and Zamtel, and Zamtel is the escrow account between buyer and supplier. The ZRA-Admin manages VAT, TPINs and supplier compliance. See [Roles and authentication](../roles-and-auth.md).
 
 ## 2.1 Role and access principles
 
@@ -84,7 +83,7 @@ The following requirements describe what the system shall do. Requirements marke
 | **FR-A-001** | The system shall allow a supplier user to register an account using the required business and authorised-user information.                     | Must-have    | MVP       |
 | **FR-A-002** | The system shall allow a corporate buyer user to register or be provisioned by an administrator.                                               | Must-have    | MVP       |
 | **FR-A-003** | The system shall authenticate users using phone-based OTP and a secure PIN or another approved authentication method.                          | Must-have    | MVP       |
-| **FR-A-004** | The system shall support role-based access for suppliers, buyers, administrators, risk/compliance users and oversight users.                   | Must-have    | MVP       |
+| **FR-A-004** | The system shall support role-based access for four roles: Supplier, Buyer, Zamtel-Admin and ZRA-Admin.                   | Must-have    | MVP       |
 | **FR-A-005** | The system shall allow authorised users to view and update permitted profile information.                                                      | Should-have  | MVP       |
 | **FR-A-006** | The system shall support account recovery and credential reset using a verified process.                                                       | Should-have  | MVP       |
 | **FR-A-007** | The system shall allow administrators to suspend, reactivate or deactivate accounts with a recorded reason.                                    | Should-have  | MVP       |
@@ -334,7 +333,7 @@ The following data groups are expected. Exact fields, retention periods and lawf
 | **ID**      | **Requirement**                                                                                                 | **Priority** | **Scope** |
 |-------------|-----------------------------------------------------------------------------------------------------------------|--------------|-----------|
 | **TECH-01** | Mobile application: Flutter (Dart) for Android and iOS.                                                         | Proposed     | MVP       |
-| **TECH-02** | Backend and authentication: Supabase with PostgreSQL, OTP authentication and row-level security.                | Proposed     | MVP       |
+| **TECH-02** | Backend and authentication: PostgreSQL with a Node.js auth API (email/SMS OTP, hashed PIN, role-based sessions) and row-level security. Supabase is not used. Owner: Ephraim.                | Proposed     | MVP       |
 | **TECH-03** | Mock institutional APIs: Node.js/Express endpoints for VSDC, Zamtel and lender workflows.                       | Proposed     | MVP       |
 | **TECH-04** | Rules and audit engine: pure TypeScript/Dart functions with unit-tested calculations and SHA-256 hash chaining. | Proposed     | MVP       |
 

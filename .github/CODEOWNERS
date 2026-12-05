@@ -1,2 +1,3 @@
-# Every change needs the team leader's approval
+# George is asked to review every pull request automatically.
+# Any teammate with write access can approve; the code owner is not required.
 * @5054

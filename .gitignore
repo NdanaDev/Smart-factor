@@ -28,10 +28,6 @@ build/
 node_modules/
 npm-debug.log*
 
-# Supabase
-supabase/.temp/
-supabase/.branches/
-
 # IDE / OS
 .idea/
 .vscode/
