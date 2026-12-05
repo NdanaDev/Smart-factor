@@ -51,6 +51,8 @@ import { zamtelAdminRoutes } from './admin-zamtel.js';
 import { createAuditLogService } from '../services/audit-log.js';
 import { createAuditLogRepository } from '../repositories/audit-log.js';
 import { auditRoutes } from './audit.js';
+import { createAssistantService } from '../services/assistant.js';
+import { assistantRoutes } from './assistant.js';
 import { zraAdminRoutes } from './admin-zra.js';
 import { authProtectedRoutes, authPublicRoutes } from './auth.js';
 import { invoiceRoutes } from './invoices.js';
@@ -123,7 +125,9 @@ export function buildServices({ db, config, fetch = globalThis.fetch, overrides 
   const creditNoteReviews = createCreditNoteReviewService({
     db, repo: createCreditNoteReviewRepository({ db }), audit, financing, financingRepo,
   });
-  return { auth, invoices, buyer, zraAdmin, financing, jobs, flags, wallets, oversight, insights, creditNoteReviews, payoutHolds, auditLog, zamtelAdmin, notifications };
+  // The Virtual Assistant: rule-based, reads only the caller's own records through the services above (FR-J).
+  const assistant = createAssistantService({ insights, invoices, notifications });
+  return { auth, invoices, buyer, zraAdmin, financing, jobs, flags, wallets, oversight, insights, creditNoteReviews, payoutHolds, auditLog, zamtelAdmin, notifications, assistant };
 }
 
 const noDatabase = (_req, _res, next) => next(new ApiError(503, 'DATABASE_UNAVAILABLE', 'The database is not configured'));
@@ -137,9 +141,10 @@ export function mountPublicRoutes(router, { services, config }) {
 
 /** Routes behind the access token. */
 export function mountProtectedRoutes(router, { services }) {
-  if (!services) return router.use(['/me', '/invoices', '/buyer', '/admin', '/financing', '/wallets', '/flags', '/vat', '/supplier', '/oversight', '/insights'], noDatabase);
-  if (!services) return router.use(['/me', '/invoices', '/buyer', '/admin', '/financing', '/wallets', '/flags', '/vat', '/supplier', '/oversight', '/notifications'], noDatabase);
-  if (!services) return router.use(['/me', '/invoices', '/buyer', '/admin', '/financing', '/wallets', '/flags', '/vat', '/supplier', '/oversight', '/audit'], noDatabase);
+  if (!services) {
+    return router.use(['/me', '/invoices', '/buyer', '/admin', '/financing', '/wallets', '/flags', '/vat', '/supplier', '/oversight',
+      '/insights', '/notifications', '/audit', '/assistant'], noDatabase);
+  }
   router.use(authProtectedRoutes({ auth: services.auth }));
   router.use(invoiceRoutes({ invoices: services.invoices, buyer: services.buyer }));
   router.use(zraAdminRoutes({ zraAdmin: services.zraAdmin, creditNoteCheck: services.jobs.creditNotes }));
@@ -153,4 +158,5 @@ export function mountProtectedRoutes(router, { services }) {
   router.use(auditRoutes({ auditLog: services.auditLog }));
   router.use(payoutHoldRoutes({ payoutHolds: services.payoutHolds }));
   router.use(creditNoteReviewRoutes({ creditNoteReviews: services.creditNoteReviews }));
+  router.use(assistantRoutes({ assistant: services.assistant }));
 }
