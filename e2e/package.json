@@ -1,0 +1,11 @@
+{
+  "name": "smart-factor-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "End-to-end tests: the demo story and side flows over HTTP (SIMULATION)",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 --test-timeout=120000"
+  }
+}

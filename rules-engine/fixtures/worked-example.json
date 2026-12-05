@@ -1,0 +1,54 @@
+{
+  "description": "The K116,000 worked example (docs/flows.md, docs/financing-design.md section 3). Every module and Rhoda test against these exact figures. SIMULATION data only.",
+  "invoice": {
+    "mark_id": "ZRA-MK-000123",
+    "invoice_number": "INV-2026-0042",
+    "supplier_tpin": "1000000001",
+    "buyer_tpin": "1000000002",
+    "issue_date": "2026-12-02",
+    "due_date": "2027-01-31",
+    "net_amount": "100000.00",
+    "vat_amount": "16000.00",
+    "gross_amount": "116000.00"
+  },
+  "dates": { "today": "2026-12-02", "due_date": "2027-01-31" },
+  "terms": { "advance_rate": "0.80", "interest_rate": "0.02", "max_term_days": 90 },
+  "expected": {
+    "quote": {
+      "advance_amount": "80000.00",
+      "interest_amount": "1600.00",
+      "vat_wallet_amount": "16000.00",
+      "operating_wallet_amount": "64000.00",
+      "repayment_amount": "81600.00",
+      "advance_rate": "0.80",
+      "interest_rate": "0.02",
+      "due_date": "2027-01-31",
+      "term_days": 60
+    },
+    "lender_response": {
+      "decision": "approved",
+      "approved_amount": "80000.00",
+      "interest_amount": "1600.00",
+      "repayment_amount": "81600.00"
+    },
+    "collection": { "provider_ref": "ZMT-77C0D4", "amount": "116000.00" },
+    "settlement": {
+      "received_amount": "116000.00",
+      "to_lender": "81600.00",
+      "to_supplier": "34400.00",
+      "lender_outstanding": "0.00",
+      "buyer_outstanding": "0.00",
+      "fully_paid": true
+    },
+    "legs": [
+      { "idempotency_key": "ZMT-77C0D4:lender_repayment", "leg": "lender_repayment", "amount": "81600.00" },
+      { "idempotency_key": "ZMT-77C0D4:supplier_residual", "leg": "supplier_residual", "amount": "34400.00" }
+    ],
+    "breakdown": {
+      "supplier_total": "98400.00",
+      "vat_allocated": "16000.00",
+      "lender_principal": "80000.00",
+      "lender_interest": "1600.00"
+    }
+  }
+}

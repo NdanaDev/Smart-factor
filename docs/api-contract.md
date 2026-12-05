@@ -73,6 +73,7 @@ Every mock response carries the header `X-Simulation` naming the mock (e.g. `X-S
 | --- | --- | --- |
 | `GET` | `/vsdc/invoices/{mark_id}` | Invoice object (without `status`); `404 INVOICE_NOT_FOUND` if unknown; `422 SIGNATURE_INVALID` if the signature check fails (FR-C-004) |
 | `GET` | `/vsdc/invoices/{mark_id}/credit-notes` | List of credit notes; `404 INVOICE_NOT_FOUND` if the invoice is unknown |
+| `GET` | `/vsdc/taxpayers/{tpin}` | `{ "tpin", "name", "role": "supplier" \| "buyer", "compliant": true/false }` for the sign-up TPIN check; `404 TAXPAYER_NOT_FOUND` if unknown |
 | `GET` | `/vsdc/taxpayers/{tpin}/compliance` | `{ "tpin", "compliant": true/false }`; `404 TAXPAYER_NOT_FOUND` if unknown |
 | `POST` | `/lender/advances` | The licensed lender (never shown to users). Body and response in [financing-design.md](financing-design.md#licensed-lender-lender-ephraim-mock); `decision` is `approved`, `declined` or `referred` |
 | `GET` | `/lender/advances/{advance_id}` | Current decision, for `referred` requests |

@@ -1,0 +1,15 @@
+{
+  "name": "smart-factor-rules-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Deterministic money rules for Smart-Factor: advance quote, VAT set-aside, split settlement, credit-note recalculation and reconciliation (module 3)",
+  "type": "module",
+  "main": "src/index.js",
+  "exports": "./src/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

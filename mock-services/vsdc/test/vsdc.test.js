@@ -87,6 +87,27 @@ test('taxpayer compliance', async () => {
   assert.equal(unknown.body.error.code, 'TAXPAYER_NOT_FOUND');
 });
 
+test('taxpayer lookup returns name, role and compliance for sign-up', async () => {
+  const supplier = await get('/vsdc/taxpayers/1000000001');
+  assert.equal(supplier.status, 200);
+  assert.equal(supplier.headers.get('x-simulation'), 'ZRA-VSDC-MOCK');
+  assert.deepEqual(supplier.body, {
+    tpin: '1000000001',
+    name: 'Kafue Demo Supplies Ltd',
+    role: 'supplier',
+    compliant: true,
+  });
+  assert.deepEqual((await get('/vsdc/taxpayers/1000000009')).body, {
+    tpin: '1000000009',
+    name: 'Kabwe Demo Traders Ltd',
+    role: 'buyer',
+    compliant: false,
+  });
+  const unknown = await get('/vsdc/taxpayers/1999999999');
+  assert.equal(unknown.status, 404);
+  assert.equal(unknown.body.error.code, 'TAXPAYER_NOT_FOUND');
+});
+
 test('X-Mock-Scenario: unavailable returns 503', async () => {
   const { status, body } = await get('/vsdc/invoices/ZRA-MK-000123', { 'X-Mock-Scenario': 'unavailable' });
   assert.equal(status, 503);

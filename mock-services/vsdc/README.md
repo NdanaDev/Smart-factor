@@ -22,12 +22,28 @@ From [`docs/api-contract.md`](../../docs/api-contract.md):
 | --- | --- | --- |
 | `GET` | `/vsdc/invoices/{mark_id}` | Invoice object, `404 INVOICE_NOT_FOUND`, or `422 SIGNATURE_INVALID` |
 | `GET` | `/vsdc/invoices/{mark_id}/credit-notes` | List of credit notes (empty list if none), or `404` if the invoice is unknown |
+| `GET` | `/vsdc/taxpayers/{tpin}` | `{ "tpin", "name", "role", "compliant" }` for the sign-up TPIN check, or `404 TAXPAYER_NOT_FOUND` |
 | `GET` | `/vsdc/taxpayers/{tpin}/compliance` | `{ "tpin", "compliant" }`, or `404 TAXPAYER_NOT_FOUND` |
 | `GET` | `/health` | `{ "status": "ok" }` |
 
 Errors use the shared format from the contract: `{ "error": { "code": "...", "message": "..." } }`.
 
 As agreed in issue #5, invoices also return `supplier_name` and `buyer_name` (the screens need them, FR-C-003) and do not include a `status` field, because the platform sets the status after verification, not ZRA.
+
+## Demo only: issue a credit note now
+
+**Not part of the ZRA API.** In real life the supplier issues a credit note in ZRA's system; here a demo or test does it, so "credit note after financing" (docs/flows.md) can be shown live:
+
+```bash
+curl -X POST http://localhost:4001/vsdc/demo/credit-notes -H 'Content-Type: application/json' \
+  -d '{ "original_mark_id": "ZRA-MK-000123", "net_amount": "10000.00", "vat_amount": "1600.00" }'
+```
+
+→ `201 { "credit_note_id": "ZRA-CN-000601", "original_mark_id": "ZRA-MK-000123", "reason_code": "02", "net_amount": "10000.00", "vat_amount": "1600.00", "issue_date": "<today>" }`. `reason_code` is optional (default `02`). Numbers start at `ZRA-CN-000601`. From then on `GET /vsdc/invoices/ZRA-MK-000123/credit-notes` lists it.
+
+- `404 INVOICE_NOT_FOUND` for an unknown Mark ID; `400` for bad amounts or a note that credits nothing; `422 CREDIT_NOTE_EXCEEDS_INVOICE` if all the notes together would reverse more than the invoice's net or VAT.
+- Notes live in memory: restarting the mock forgets them (the seeded `ZRA-CN-000501` stays).
+- `VSDC_DEMO_ENDPOINTS=false` turns the endpoint off (`404`).
 
 ## Test scenarios
 

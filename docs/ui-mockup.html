@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart-Factor — UI mockup</title>
+<style>
+  :root {
+    --teal: #00796b; --teal-d: #004d40; --teal-l: #e0f2f1; --teal-m: #b2dfdb;
+    --ink: #1c1b1f; --muted: #5f6368; --line: #e3e3e3; --bg: #f4f6f6; --card: #fff;
+    --sim-bg: #ffe0b2; --sim-bd: #e65100; --sim-fg: #bf360c;
+    --ok: #2e7d32; --ok-l: #e8f5e9; --info: #1565c0; --info-l: #e3f2fd;
+    --warn: #b26a00; --warn-l: #fff4e0; --bad: #c62828; --bad-l: #ffebee;
+    --hold: #6a1b9a; --hold-l: #f3e5f5; --rev: #283593; --rev-l: #e8eaf6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Roboto, system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+  header.top { background: var(--teal-d); color: #fff; padding: 28px 40px 0; position: sticky; top: 0; z-index: 10; }
+  header.top h1 { margin: 0 0 4px; font-size: 22px; font-weight: 600; }
+  header.top p { margin: 0 0 16px; opacity: .8; font-size: 14px; }
+  nav.tabs { display: flex; gap: 4px; flex-wrap: wrap; }
+  nav.tabs a { color: #fff; text-decoration: none; padding: 10px 16px; border-radius: 8px 8px 0 0; font-size: 14px; opacity: .75; }
+  nav.tabs a:hover { opacity: 1; background: rgba(255,255,255,.08); }
+  nav.tabs a.on { background: var(--bg); color: var(--teal-d); opacity: 1; font-weight: 600; }
+  main { padding: 32px 40px 80px; max-width: 1500px; }
+  section.role { display: none; }
+  section.role.on { display: block; }
+  h2 { font-size: 20px; margin: 8px 0 4px; }
+  h3.flow { font-size: 15px; margin: 36px 0 4px; color: var(--teal-d); text-transform: uppercase; letter-spacing: .06em; }
+  p.lead { color: var(--muted); margin: 0 0 16px; font-size: 14px; max-width: 900px; }
+  .strip { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+  .shot { display: flex; flex-direction: column; gap: 8px; }
+  .cap { font-size: 12px; color: var(--muted); max-width: 300px; line-height: 1.4; }
+  .cap b { color: var(--ink); }
+
+  /* phone */
+  .phone { width: 300px; height: 620px; background: #fff; border-radius: 34px; border: 10px solid #1d1d1f; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,.12); position: relative; }
+  .status { height: 24px; font-size: 11px; display: flex; justify-content: space-between; padding: 5px 18px 0; color: var(--ink); }
+  .appbar { padding: 10px 16px 12px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--line); }
+  .appbar .t { font-size: 17px; font-weight: 600; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .appbar .back { font-size: 18px; color: var(--muted); }
+  .scr { flex: 1; overflow: hidden; padding: 16px; display: flex; flex-direction: column; gap: 12px; font-size: 13px; }
+  .bottomnav { display: flex; border-top: 1px solid var(--line); background: #fafafa; }
+  .bottomnav div { flex: 1; text-align: center; font-size: 10px; padding: 8px 0 10px; color: var(--muted); }
+  .bottomnav div i { display: block; font-style: normal; font-size: 17px; margin-bottom: 2px; }
+  .bottomnav div.on { color: var(--teal); font-weight: 600; }
+  .bottomnav div.on i { background: var(--teal-l); border-radius: 12px; width: 48px; margin: 0 auto 2px; }
+
+  .sim { display: inline-block; background: var(--sim-bg); border: 1px solid var(--sim-bd); color: var(--sim-fg); font-weight: 700; font-size: 10px; padding: 2px 6px; border-radius: 4px; letter-spacing: .04em; white-space: nowrap; }
+  .simnote { background: var(--sim-bg); border-left: 4px solid var(--sim-bd); color: #5d2a00; padding: 8px 10px; border-radius: 6px; font-size: 11.5px; line-height: 1.4; }
+  .h { font-size: 20px; font-weight: 600; margin: 4px 0 0; }
+  .sub { color: var(--muted); font-size: 12.5px; line-height: 1.45; margin: 0; }
+  .field { border: 1px solid #9e9e9e; border-radius: 6px; padding: 18px 12px 8px; position: relative; font-size: 14px; }
+  .field label { position: absolute; top: 4px; left: 12px; font-size: 10.5px; color: var(--teal); }
+  .field.err { border-color: var(--bad); }
+  .field.err label { color: var(--bad); }
+  .field .ph { color: #9e9e9e; }
+  .errtxt { color: var(--bad); font-size: 11.5px; margin-top: -6px; }
+  .otp { display: flex; gap: 6px; justify-content: center; }
+  .otp span { width: 36px; height: 44px; border: 1px solid #9e9e9e; border-radius: 6px; display: grid; place-items: center; font-size: 18px; font-weight: 600; }
+  .otp span.f { border-color: var(--teal); border-width: 2px; }
+  .pin { display: flex; gap: 14px; justify-content: center; margin: 6px 0; }
+  .pin span { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--teal); }
+  .pin span.f { background: var(--teal); }
+  .keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: auto; }
+  .keypad div { text-align: center; padding: 10px 0; font-size: 18px; border-radius: 8px; background: #f5f5f5; }
+  .btn { background: var(--teal); color: #fff; text-align: center; padding: 11px; border-radius: 22px; font-weight: 600; font-size: 13.5px; }
+  .btn.out { background: transparent; color: var(--teal); border: 1px solid #79747e; }
+  .btn.red { background: transparent; color: var(--bad); border: 1px solid var(--bad); }
+  .btn.dis { background: #e0e0e0; color: #9e9e9e; }
+  .btn.sm { padding: 7px 12px; font-size: 12px; display: inline-block; }
+  .push { margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+  .steps { display: flex; gap: 4px; }
+  .steps span { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+  .steps span.f { background: var(--teal); }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+  .card.tint { background: var(--teal-l); border-color: var(--teal-m); }
+  .kv { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; font-size: 12.5px; }
+  .kv span:first-child { color: var(--muted); }
+  .kv.b span { font-weight: 600; color: var(--ink); }
+  .kv.ind span:first-child { padding-left: 12px; }
+  .hr { height: 1px; background: var(--line); margin: 4px 0; }
+  .amt { font-size: 22px; font-weight: 700; }
+  .wallets { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .wallet { border-radius: 12px; padding: 10px; color: #fff; background: linear-gradient(135deg, var(--teal), var(--teal-d)); }
+  .wallet.vat { background: linear-gradient(135deg, #455a64, #263238); }
+  .wallet small { opacity: .8; font-size: 10.5px; display: block; }
+  .wallet b { font-size: 16px; display: block; margin-top: 4px; }
+  .wallet em { font-style: normal; font-size: 10px; opacity: .85; }
+  .inv { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .inv:last-child { border-bottom: 0; }
+  .inv .ic { width: 34px; height: 34px; border-radius: 10px; background: var(--teal-l); display: grid; place-items: center; font-size: 15px; flex-shrink: 0; }
+  .inv .m { flex: 1; min-width: 0; }
+  .inv .m b { display: block; font-size: 12.5px; }
+  .inv .m small { color: var(--muted); font-size: 11px; }
+  .inv .r { text-align: right; font-size: 12.5px; font-weight: 600; }
+
+  .chip { display: inline-block; font-size: 10.5px; font-weight: 600; padding: 3px 8px; border-radius: 10px; white-space: nowrap; }
+  .c-ok { background: var(--ok-l); color: var(--ok); }
+  .c-info { background: var(--info-l); color: var(--info); }
+  .c-teal { background: var(--teal-l); color: var(--teal-d); }
+  .c-warn { background: var(--warn-l); color: var(--warn); }
+  .c-bad { background: var(--bad-l); color: var(--bad); }
+  .c-hold { background: var(--hold-l); color: var(--hold); }
+  .c-rev { background: var(--rev-l); color: var(--rev); }
+  .c-grey { background: #eee; color: #555; }
+
+  .banner { border-radius: 10px; padding: 10px 12px; font-size: 12px; line-height: 1.45; display: flex; gap: 8px; }
+  .banner i { font-style: normal; font-size: 15px; }
+  .banner.bad { background: var(--bad-l); color: #7f1d1d; }
+  .banner.ok { background: var(--ok-l); color: #1b5e20; }
+  .banner.hold { background: var(--hold-l); color: #4a148c; }
+  .banner.warn { background: var(--warn-l); color: #6d4100; }
+  .banner.info { background: var(--info-l); color: #0d3c78; }
+
+  .timeline { display: flex; flex-direction: column; gap: 0; }
+  .tl { display: flex; gap: 10px; font-size: 12px; }
+  .tl .dot { width: 14px; display: flex; flex-direction: column; align-items: center; }
+  .tl .dot span { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #bdbdbd; background: #fff; flex-shrink: 0; }
+  .tl .dot em { flex: 1; width: 2px; background: #e0e0e0; min-height: 14px; }
+  .tl.d .dot span { background: var(--teal); border-color: var(--teal); }
+  .tl.d .dot em { background: var(--teal); }
+  .tl.c .dot span { border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-m); }
+  .tl .tx { padding-bottom: 8px; }
+  .tl .tx small { display: block; color: var(--muted); font-size: 10.5px; }
+  .tl.c .tx b { color: var(--teal-d); }
+  .tl:not(.d):not(.c) .tx { color: #9e9e9e; }
+
+  .scan { height: 190px; border-radius: 12px; background: #263238; position: relative; display: grid; place-items: center; }
+  .scan::before { content: ""; width: 130px; height: 130px; border: 3px solid #4db6ac; border-radius: 12px; }
+  .scan span { position: absolute; bottom: 10px; color: #cfd8dc; font-size: 11px; }
+  .or { text-align: center; color: var(--muted); font-size: 11px; }
+  .check { display: flex; gap: 8px; font-size: 12px; align-items: flex-start; line-height: 1.4; }
+  .check b { width: 16px; height: 16px; border-radius: 3px; background: var(--teal); color: #fff; font-size: 11px; display: grid; place-items: center; flex-shrink: 0; margin-top: 1px; }
+  .bubble { max-width: 85%; padding: 8px 10px; border-radius: 12px; font-size: 12px; line-height: 1.4; }
+  .bubble.me { align-self: flex-end; background: var(--teal); color: #fff; border-bottom-right-radius: 4px; }
+  .bubble.bot { align-self: flex-start; background: #f1f3f4; border-bottom-left-radius: 4px; }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 20px 20px 0 0; padding: 16px; box-shadow: 0 -6px 20px rgba(0,0,0,.18); display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+  .scrim { position: absolute; inset: 0; background: rgba(0,0,0,.35); }
+  .grab { width: 36px; height: 4px; background: #ccc; border-radius: 2px; margin: 0 auto 4px; }
+
+  /* desktop admin */
+  .desk { width: 920px; max-width: 100%; height: 560px; background: #fff; border-radius: 10px; border: 1px solid #cfd4d4; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,.1); }
+  .chrome { height: 30px; background: #eceff1; display: flex; align-items: center; gap: 6px; padding: 0 12px; flex-shrink: 0; }
+  .chrome i { width: 10px; height: 10px; border-radius: 50%; background: #cfd8dc; }
+  .chrome span { margin-left: 12px; background: #fff; border-radius: 6px; padding: 3px 12px; font-size: 11px; color: var(--muted); flex: 1; max-width: 360px; }
+  .dwrap { flex: 1; display: flex; min-height: 0; }
+  .side { width: 190px; background: #fafafa; border-right: 1px solid var(--line); padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; flex-shrink: 0; }
+  .side .brand { font-weight: 700; color: var(--teal-d); padding: 4px 10px 12px; font-size: 14px; }
+  .side .brand small { display: block; font-weight: 500; color: var(--muted); font-size: 11px; }
+  .side div.it { padding: 8px 10px; border-radius: 8px; color: #444; display: flex; justify-content: space-between; }
+  .side div.it.on { background: var(--teal-l); color: var(--teal-d); font-weight: 600; }
+  .side .n { background: var(--bad); color: #fff; border-radius: 9px; font-size: 10px; padding: 1px 6px; }
+  .dmain { flex: 1; padding: 18px 22px; overflow: hidden; display: flex; flex-direction: column; gap: 14px; font-size: 12.5px; min-width: 0; }
+  .dhead { display: flex; align-items: center; gap: 10px; }
+  .dhead .t { font-size: 18px; font-weight: 600; flex: 1; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .kpi { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .kpi small { color: var(--muted); font-size: 11px; display: block; }
+  .kpi b { font-size: 19px; display: block; margin: 4px 0 2px; }
+  .kpi em { font-style: normal; font-size: 10.5px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; color: var(--muted); font-weight: 500; font-size: 11px; padding: 6px 8px; border-bottom: 1px solid var(--line); background: #fafafa; }
+  td { padding: 8px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; min-height: 0; }
+  .panel { border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .panel h4 { margin: 0; font-size: 13px; }
+  .mono { font-family: Consolas, monospace; font-size: 11px; color: #455a64; }
+
+  /* legend */
+  .legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .legend div { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 12.5px; display: flex; flex-direction: column; gap: 6px; }
+  .legend div span.chip { align-self: flex-start; }
+  .note { background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--teal); border-radius: 8px; padding: 12px 16px; font-size: 13px; line-height: 1.55; max-width: 900px; }
+  .note code { background: #eef2f2; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>Smart-Factor — how the app will look</h1>
+  <p>UI mockup based on <code>docs/flows.md</code> (latest). Worked example: K116,000 invoice · 80% advance · 2% Zamtel interest · 60-day terms. Demo values only.</p>
+  <nav class="tabs" id="tabs">
+    <a href="#supplier" data-t="supplier" class="on">Supplier</a>
+    <a href="#buyer" data-t="buyer">Buyer</a>
+    <a href="#zamtel" data-t="zamtel">Zamtel-Admin</a>
+    <a href="#zra" data-t="zra">ZRA-Admin</a>
+    <a href="#states" data-t="states">States &amp; components</a>
+  </nav>
+</header>
+
+<main>
+
+<!-- ============================== SUPPLIER ============================== -->
+<section class="role on" id="supplier">
+  <h2>Supplier (mobile app)</h2>
+  <p class="lead">Signs up in about a minute, adds Smart Invoices, gets paid early by Zamtel, and tracks the operating and restricted VAT wallets through to settlement.</p>
+
+  <h3 class="flow">1 · Sign-up</h3>
+  <div class="strip">
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>09:41</span><span>▮▮▮ ◔</span></div>
+        <div class="scr">
+          <div class="steps"><span class="f"></span><span></span><span></span><span></span><span></span></div>
+          <div style="text-align:center;font-size:34px;margin-top:20px">🧾</div>
+          <p class="h" style="text-align:center">Smart-Factor</p>
+          <p class="sub" style="text-align:center">Get paid early on your ZRA Smart Invoices.</p>
+          <div class="field" style="margin-top:20px"><label>Email address</label>mwila@kafuedemo.co.zm</div>
+          <div class="push">
+            <div class="btn">Send code</div>
+            <div class="btn out">I already have an account</div>
+          </div>
+        </div>
+      </div>
+      <div class="cap"><b>Email.</b> A real 6-digit code is emailed (free, over SMTP). This is the code ZRA testers actually receive.</div>
+    </div>
+
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>09:41</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="back">←</span><span class="t">Check your email</span></div>
+        <div class="scr">
+          <div class="steps"><span class="f"></span><span class="f"></span><span></span><span></span><span></span></div>
+          <p class="sub">Enter the 6-digit code we sent to <b>mwila@kafuedemo.co.zm</b></p>
+          <div class="otp"><span>4</span><span>8</span><span>2</span><span>0</span><span class="f">1</span><span></span></div>
+          <p class="sub" style="text-align:center">Didn't get it? <span style="color:var(--teal);font-weight:600">Resend in 0:42</span></p>
+          <div class="push"><div class="btn dis">Verify</div></div>
+        </div>
+      </div>
+      <div class="cap"><b>Email code.</b> One-time code sent <i>to</i> the user. Not the same as the PIN.</div>
+    </div>
+
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>09:42</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="back">←</span><span class="t">Your phone number</span><span class="sim">SIMULATION</span></div>
+        <div class="scr">
+          <div class="steps"><span class="f"></span><span class="f"></span><span class="f"></span><span></span><span></span></div>
+          <div class="field"><label>Mobile number</label>0977 123 456</div>
+          <div class="simnote"><b>SIMULATION:</b> SMS codes are shown in the Africa's Talking test simulator, not sent to your phone. Use the code from your email to sign in.</div>
+          <div class="field"><label>SMS code</label><span class="ph">6 digits</span></div>
+          <div class="push"><div class="btn">Continue</div></div>
+        </div>
+      </div>
+      <div class="cap"><b>Phone.</b> SMS code goes through the Africa's Talking <i>sandbox</i>, so the notice is required on this screen.</div>
+    </div>
+
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>09:42</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="back">←</span><span class="t">Your business</span><span class="sim">SIMULATION</span></div>
+        <div class="scr">
+          <div class="steps"><span class="f"></span><span class="f"></span><span class="f"></span><span class="f"></span><span></span></div>
+          <div class="field"><label>TPIN</label>1000000001</div>
+          <div class="card tint">
+            <p class="sub">ZRA records show:</p>
+            <p style="margin:6px 0 2px;font-size:15px;font-weight:600">Kafue Demo Supplies Ltd</p>
+            <p class="sub">TPIN 1000000001 · <span class="chip c-ok">Compliant</span></p>
+          </div>
+          <p class="h" style="font-size:16px">Is this you?</p>
+          <div class="push">
+            <div class="btn">Yes, that's my business</div>
+            <div class="btn out">No, re-enter TPIN</div>
+          </div>
+        </div>
+      </div>
+      <div class="cap"><b>Business.</b> TPIN checked against the mock ZRA VSDC; the registered name comes back for confirmation.</div>
+    </div>
+
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>09:43</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="back">←</span><span class="t">Choose a PIN</span></div>
+        <div class="scr">
+          <div class="steps"><span class="f"></span><span class="f"></span><span class="f"></span><span class="f"></span><span class="f"></span></div>
+          <p class="sub" style="text-align:center">You'll use this 4-digit PIN to sign in.</p>
+          <div class="pin"><span class="f"></span><span class="f"></span><span class="f"></span><span></span></div>
+          <div class="keypad">
+            <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div></div><div>0</div><div>⌫</div>
+          </div>
+        </div>
+      </div>
+      <div class="cap"><b>PIN.</b> Chosen <i>by</i> the user, stored hashed in PostgreSQL, never sent anywhere.</div>
+    </div>
+
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>09:43</span><span>▮▮▮ ◔</span></div>
+        <div class="scr" style="justify-content:center;text-align:center">
+          <div style="font-size:48px">✅</div>
+          <p class="h">You're verified</p>
+          <p class="sub">Kafue Demo Supplies Ltd is ready. Add your first Smart Invoice to get paid early.</p>
+          <div class="banner warn" style="text-align:left;margin-top:12px"><i>ℹ</i><span>If ZRA can't confirm your TPIN, your account shows <b>Pending review</b> until a ZRA-Admin checks it. You can add invoices, but not request financing.</span></div>
+          <div class="push"><div class="btn">Go to my dashboard</div></div>
+        </div>
+      </div>
+      <div class="cap"><b>Done.</b> Verified or Pending review. Only verified, compliant suppliers can request financing.</div>
+    </div>
+
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>08:10</span><span>▮▮▮ ◔</span></div>
+        <div class="scr">
+          <div style="text-align:center;font-size:30px;margin-top:14px">🧾</div>
+          <p class="h" style="text-align:center">Welcome back</p>
+          <div class="field"><label>Phone or email</label>0977 123 456</div>
+          <p class="sub" style="text-align:center;margin-top:6px">Enter your PIN</p>
+          <div class="pin"><span class="f"></span><span class="f"></span><span></span><span></span></div>
+          <div class="keypad">
+            <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div></div><div>0</div><div>⌫</div>
+          </div>
+        </div>
+      </div>
+      <div class="cap"><b>Login (all roles).</b> Phone/email + PIN. The session carries the role and opens that role's home screen.</div>
+    </div>
+  </div>
+
+  <h3 class="flow">Dashboard</h3>
+  <div class="strip">
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>10:02</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="t">Kafue Demo Supplies</span><span class="sim">SIMULATION</span></div>
+        <div class="scr">
+          <div class="wallets">
+            <div class="wallet"><small>Operating wallet</small><b>K64,000.00</b><em>Zamtel Money</em></div>
+            <div class="wallet vat"><small>VAT wallet 🔒</small><b>K16,000.00</b><em>Restricted · tax only</em></div>
+          </div>
+          <div class="banner info"><i>🗓</i><span>VAT return due <b>18 Jan</b>. Your VAT wallet holds an allocation; what you owe is set by your return.</span></div>
+          <div style="display:flex;justify-content:space-between;align-items:center"><b>Invoices</b><span class="btn sm">＋ Add invoice</span></div>
+          <div class="card" style="padding:4px 12px">
+            <div class="inv"><div class="ic">🧾</div><div class="m"><b>INV-2026-0042</b><small>Lusaka Demo Holdings · due 31 Jan</small></div><div class="r">K116,000<br><span class="chip c-teal">Awaiting buyer payment</span></div></div>
+            <div class="inv"><div class="ic">🧾</div><div class="m"><b>INV-2026-0045</b><small>Copperbelt Demo Mining</small></div><div class="r">K58,000<br><span class="chip c-ok">Eligible</span></div></div>
+            <div class="inv"><div class="ic">🧾</div><div class="m"><b>INV-2026-0047</b><small>Chipata Demo Traders</small></div><div class="r">K23,200<br><span class="chip c-info">Verified</span></div></div>
+          </div>
+        </div>
+        <div class="bottomnav"><div class="on"><i>⌂</i>Home</div><div><i>🧾</i>Invoices</div><div><i>💳</i>Wallets</div><div><i>💬</i>Assistant</div></div>
+      </div>
+      <div class="cap"><b>Supplier home.</b> Two wallets kept visibly separate; every invoice shows its state chip.</div>
+    </div>
+  </div>
+
+  <h3 class="flow">2 · Add an invoice</h3>
+  <div class="strip">
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>10:05</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="back">←</span><span class="t">Add invoice</span><span class="sim">SIMULATION</span></div>
+        <div class="scr">
+          <div class="scan"><span>Point at the Smart Invoice QR code</span></div>
+          <div class="or">— or type it —</div>
+          <div class="field"><label>Mark ID</label>ZRA-MK-000123</div>
+          <div class="field"><label>Buyer TPIN</label>1000000002</div>
+          <div class="field"><label>Invoice total (K)</label>116,000.00</div>
+          <div class="push"><div class="btn">Check with ZRA</div></div>
+        </div>
+      </div>
+      <div class="cap"><b>Capture.</b> QR (our prototype format, Mark ID only) or manual entry. Buyer TPIN + total are compared with the VSDC record.</div>
+    </div>
+
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>10:05</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="back">←</span><span class="t">Invoice found</span><span class="sim">SIMULATION</span></div>
+        <div class="scr">
+          <div class="banner ok"><i>✔</i><span><b>Verified with ZRA.</b> Signature valid, buyer and amount match.</span></div>
+          <div class="card">
+            <div class="kv"><span>Invoice</span><span>INV-2026-0042</span></div>
+            <div class="kv"><span>Mark ID</span><span>ZRA-MK-000123</span></div>
+            <div class="kv"><span>Supplier</span><span>Kafue Demo Supplies Ltd</span></div>
+            <div class="kv"><span>Buyer</span><span>Lusaka Demo Holdings Plc</span></div>
+            <div class="kv"><span>Issued · Due</span><span>2 Dec 2026 · 31 Jan 2027</span></div>
+            <div class="hr"></div>
+            <div class="kv"><span>Net</span><span>K100,000.00</span></div>
+            <div class="kv"><span>VAT (16%)</span><span>K16,000.00</span></div>
+            <div class="kv b"><span>Total</span><span>K116,000.00</span></div>
+          </div>
+          <div class="push"><div class="btn">Send to buyer for confirmation</div></div>
+        </div>
+      </div>
+      <div class="cap"><b>Verified.</b> All values come from the VSDC record. Buyer is notified next.</div>
+    </div>
+
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>10:06</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="back">←</span><span class="t">Add invoice</span><span class="sim">SIMULATION</span></div>
+        <div class="scr">
+          <div class="banner bad"><i>✖</i><span><b>Amount doesn't match ZRA.</b> ZRA has K116,000.00 for ZRA-MK-000123. Check the total on your invoice.</span></div>
+          <div class="field"><label>Mark ID</label>ZRA-MK-000123</div>
+          <div class="field"><label>Buyer TPIN</label>1000000002</div>
+          <div class="field err"><label>Invoice total (K)</label>161,000.00</div>
+          <div class="errtxt">Doesn't match the ZRA record</div>
+          <p class="sub" style="margin-top:6px">Other reasons you may see:</p>
+          <p class="sub">• Mark ID not found · • Signature check failed · • This invoice is already registered</p>
+          <div class="push"><div class="btn">Try again</div></div>
+        </div>
+      </div>
+      <div class="cap"><b>Rejected.</b> Always a clear reason (<code>INVOICE_NOT_FOUND</code>, <code>SIGNATURE_INVALID</code>, mismatch, duplicate). Nothing moves forward.</div>
+    </div>
+  </div>
+
+  <h3 class="flow">4 · Request financing</h3>
+  <div class="strip">
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>11:20</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="back">←</span><span class="t">INV-2026-0042</span><span class="sim">SIMULATION</span></div>
+        <div class="scr">
+          <span class="chip c-ok" style="align-self:flex-start">Eligible</span>
+          <div class="card">
+            <div class="kv b"><span>Lusaka Demo Holdings Plc</span><span>K116,000.00</span></div>
+            <div class="kv"><span>Due</span><span>31 Jan 2027 · 60 days</span></div>
+          </div>
+          <div class="card" style="font-size:12px">
+            <div class="check"><b>✓</b>Verified with ZRA</div>
+            <div class="check" style="margin-top:6px"><b>✓</b>Buyer confirmed delivery and committed to pay</div>
+            <div class="check" style="margin-top:6px"><b>✓</b>Not already financed</div>
+            <div class="check" style="margin-top:6px"><b>✓</b>Due within 90 days</div>
+            <div class="check" style="margin-top:6px"><b>✓</b>You are ZRA-compliant</div>
+          </div>
+          <div class="push"><div class="btn">⚡ Get paid early</div></div>
+        </div>
+      </div>
+      <div class="cap"><b>Eligibility.</b> The rules engine checks; if any fails, the reason replaces the button.</div>
+    </div>
+
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>11:21</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="back">←</span><span class="t">Before your first advance</span><span class="sim">SIMULATION</span></div>
+        <div class="scr">
+          <p class="sub">We only ask for these once, the first time you request financing.</p>
+          <div class="field"><label>Zamtel Money wallet number</label>0955 123 456</div>
+          <div class="field"><label>NRC number</label>123456/10/1</div>
+          <div class="field"><label>PACRA number</label><span class="ph">If you have one</span></div>
+          <div class="check"><b>✓</b>I agree to share this invoice and my business details with Zamtel to assess financing.</div>
+          <div class="push"><div class="btn">Continue to offer</div></div>
+        </div>
+      </div>
+      <div class="cap"><b>Asked later.</b> Payout wallet, consent, NRC/PACRA, only now when they are actually needed.</div>
+    </div>
+
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>11:22</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="back">←</span><span class="t">Your offer from Zamtel</span><span class="sim">SIMULATION</span></div>
+        <div class="scr">
+          <div class="card tint" style="text-align:center">
+            <p class="sub">Advance today</p>
+            <div class="amt">K80,000.00</div>
+            <p class="sub">80% of K100,000 net</p>
+          </div>
+          <div class="card">
+            <div class="kv ind"><span>→ Operating wallet</span><span>K64,000.00</span></div>
+            <div class="kv ind"><span>→ Restricted VAT wallet</span><span>K16,000.00</span></div>
+            <div class="hr"></div>
+            <div class="kv"><span>Zamtel interest (2%, flat)</span><span>K1,600.00</span></div>
+            <div class="kv"><span>Repaid to Zamtel from buyer</span><span>K81,600.00</span></div>
+            <div class="kv b"><span>Paid to you when buyer pays</span><span>K34,400.00</span></div>
+          </div>
+          <p class="sub" style="font-size:11px">Interest is paid from the buyer's payment at settlement. Nothing is taken from you today.</p>
+          <div class="push" style="flex-direction:row"><div class="btn out" style="flex:1">Decline</div><div class="btn" style="flex:1">Accept</div></div>
+        </div>
+      </div>
+      <div class="cap"><b>Offer.</b> Every number comes from the rules engine as a string; the screen only formats it.</div>
+    </div>
+  </div>
+
+  <h3 class="flow">5 – 8 · Zamtel pays → buyer pays → settled</h3>
+  <div class="strip">
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>14:05</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="back">←</span><span class="t">Financing · INV-0042</span><span class="sim">SIMULATION</span></div>
+        <div class="scr">
+          <span class="chip c-teal" style="align-self:flex-start">Awaiting buyer payment</span>
+          <div class="timeline">
+            <div class="tl d"><div class="dot"><span></span><em></em></div><div class="tx"><b>Requested</b><small>3 Dec, 11:22</small></div></div>
+            <div class="tl d"><div class="dot"><span></span><em></em></div><div class="tx"><b>Approved by Zamtel</b><small>3 Dec, 13:40</small></div></div>
+            <div class="tl d"><div class="dot"><span></span><em></em></div><div class="tx"><b>Advance disbursed</b><small>K64,000 → operating · ref ZM-TX-88412<br>K16,000 → VAT wallet · ref ZM-TX-88413</small></div></div>
+            <div class="tl c"><div class="dot"><span></span><em></em></div><div class="tx"><b>Awaiting buyer payment</b><small>Due 31 Jan 2027</small></div></div>
+            <div class="tl"><div class="dot"><span></span><em></em></div><div class="tx">Payment received</div></div>
+            <div class="tl"><div class="dot"><span></span><em></em></div><div class="tx">Settlement processing</div></div>
+            <div class="tl"><div class="dot"><span></span></div><div class="tx">Settled</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="cap"><b>Status timeline.</b> Uses the one shared list of financing states. Approval ≠ disbursement.</div>
+    </div>
+
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>09:15</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="back">←</span><span class="t">Settled · INV-0042</span><span class="sim">SIMULATION</span></div>
+        <div class="scr">
+          <div class="banner ok"><i>✔</i><span><b>Settled 31 Jan.</b> Lusaka Demo Holdings paid K116,000 into Zamtel escrow.</span></div>
+          <div class="card">
+            <div class="kv"><span>Buyer paid (escrow)</span><span>K116,000.00</span></div>
+            <div class="kv ind"><span>→ Zamtel (K80,000 + K1,600)</span><span>K81,600.00</span></div>
+            <div class="kv ind"><span>→ You</span><span>K34,400.00</span></div>
+          </div>
+          <div class="card tint">
+            <p class="sub" style="margin-bottom:4px">Your total from this invoice</p>
+            <div class="kv"><span>Day 1 to operating wallet</span><span>K64,000.00</span></div>
+            <div class="kv"><span>At settlement</span><span>K34,400.00</span></div>
+            <div class="kv b"><span>Total to you</span><span>K98,400.00</span></div>
+            <div class="kv"><span>VAT allocation (restricted)</span><span>K16,000.00</span></div>
+          </div>
+          <p class="sub" style="font-size:11px">K98,400 + K16,000 VAT + K1,600 interest = K116,000 ✓</p>
+        </div>
+      </div>
+      <div class="cap"><b>Settled + reconciled.</b> Full history, references and the totals check shown to the supplier.</div>
+    </div>
+
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>09:20</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="t">Wallets</span><span class="sim">SIMULATION</span></div>
+        <div class="scr">
+          <div class="wallet vat" style="padding:14px"><small>Restricted VAT wallet 🔒</small><b style="font-size:22px">K16,000.00</b><em>Can only be used for approved tax payments</em></div>
+          <div class="card" style="font-size:12px;line-height:1.5">
+            <b>VAT allocation ≠ VAT owed</b><br>
+            <span class="sub">This is the VAT charged on your financed invoices. What you actually owe ZRA is worked out in your VAT return, after input VAT and adjustments.</span>
+          </div>
+          <div class="btn out">Pay VAT from this wallet (simulated)</div>
+          <b style="margin-top:4px">History</b>
+          <div class="card" style="padding:4px 12px">
+            <div class="inv"><div class="m"><b>Allocation · INV-0042</b><small>3 Dec · ZM-TX-88413</small></div><div class="r" style="color:var(--ok)">+K16,000</div></div>
+          </div>
+        </div>
+        <div class="bottomnav"><div><i>⌂</i>Home</div><div><i>🧾</i>Invoices</div><div class="on"><i>💳</i>Wallets</div><div><i>💬</i>Assistant</div></div>
+      </div>
+      <div class="cap"><b>VAT wallet.</b> Never labelled "VAT owed to ZRA". Unused allocation is released only through an audited process.</div>
+    </div>
+
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>09:22</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="t">Assistant</span></div>
+        <div class="scr">
+          <div class="bubble me">Why is INV-0042 still not settled?</div>
+          <div class="bubble bot">INV-0042 is <b>Awaiting buyer payment</b>. Lusaka Demo Holdings committed to pay K116,000 on 31 Jan 2027. When they pay, K34,400 comes to your operating wallet.</div>
+          <div class="bubble me">Can you approve my new invoice?</div>
+          <div class="bubble bot">I can't approve, pay or decide tax. Zamtel decides on financing. I can show you where the invoice is: <span style="color:var(--teal);font-weight:600">Open INV-0045 →</span></div>
+          <div class="push"><div class="field" style="padding:10px 12px"><span class="ph">Ask about your invoices…</span></div></div>
+        </div>
+        <div class="bottomnav"><div><i>⌂</i>Home</div><div><i>🧾</i>Invoices</div><div><i>💳</i>Wallets</div><div class="on"><i>💬</i>Assistant</div></div>
+      </div>
+      <div class="cap"><b>Virtual Assistant (should-have).</b> Explains statuses; refuses to approve, pay or decide tax.</div>
+    </div>
+  </div>
+
+  <h3 class="flow">When things go wrong</h3>
+  <div class="strip">
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>12:00</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="back">←</span><span class="t">INV-2026-0051</span><span class="sim">SIMULATION</span></div>
+        <div class="scr">
+          <span class="chip c-hold" style="align-self:flex-start">On hold</span>
+          <div class="banner hold"><i>⏸</i><span><b>Credit note found.</b> ZRA shows a K11,600 credit note against this financed invoice. Unsettled payouts are frozen while a ZRA-Admin reviews it.</span></div>
+          <div class="card">
+            <div class="kv"><span>Original invoice</span><span>K69,600.00</span></div>
+            <div class="kv"><span>Credit note (K10,000 + VAT)</span><span>−K11,600.00</span></div>
+            <div class="kv b"><span>Now outstanding</span><span>K58,000.00</span></div>
+            <div class="hr"></div>
+            <div class="kv"><span>Advance above new 80%</span><span>K8,000.00</span></div>
+            <div class="kv"><span>VAT allocation no longer needed</span><span>K1,600.00</span></div>
+          </div>
+          <p class="sub" style="font-size:11px">Money already paid is never reversed automatically. You'll be told the outcome.</p>
+        </div>
+      </div>
+      <div class="cap"><b>Credit note after financing.</b> Detect, freeze, recalculate, alert, review. Not blocked.</div>
+    </div>
+
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>12:00</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="back">←</span><span class="t">INV-2026-0042</span><span class="sim">SIMULATION</span></div>
+        <div class="scr">
+          <span class="chip c-teal" style="align-self:flex-start">Awaiting buyer payment</span>
+          <div class="card"><div class="kv b"><span>Lusaka Demo Holdings Plc</span><span>K116,000.00</span></div></div>
+          <div class="btn dis">⚡ Get paid early</div>
+          <div class="banner bad"><i>⛔</i><span><b>Already financed.</b> This invoice was financed on 3 Dec. An invoice can only be financed once.</span></div>
+        </div>
+      </div>
+      <div class="cap"><b>Double financing blocked.</b> Button disabled with the reason.</div>
+    </div>
+
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>12:01</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="back">←</span><span class="t">Wallets</span><span class="sim">SIMULATION</span></div>
+        <div class="scr">
+          <div class="banner warn"><i>⚠</i><span><b>Payout held.</b> Your payout wallet was changed 2 hours before settlement. Re-verify to release it.</span></div>
+          <div class="card">
+            <div class="kv"><span>New wallet</span><span>0966 ••• 789</span></div>
+            <div class="kv"><span>Held payout</span><span>K34,400.00</span></div>
+          </div>
+          <div class="btn">Re-verify with email code</div>
+          <p class="sub" style="font-size:11px">After you re-verify, a Zamtel-Admin releases the payout.</p>
+        </div>
+      </div>
+      <div class="cap"><b>Wallet change.</b> Payout held until re-verified and released by Zamtel-Admin.</div>
+    </div>
+
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>12:02</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="back">←</span><span class="t">Financing · INV-0052</span><span class="sim">SIMULATION</span></div>
+        <div class="scr">
+          <span class="chip c-bad" style="align-self:flex-start">Failed</span>
+          <div class="banner bad"><i>⚠</i><span><b>Zamtel couldn't complete the payout.</b> No money has moved. Zamtel has been notified and will retry.</span></div>
+          <p class="sub">We never show a payment as successful unless Zamtel confirms it.</p>
+          <div class="hr"></div>
+          <span class="chip c-warn" style="align-self:flex-start">Overdue</span>
+          <div class="banner warn"><i>⏰</i><span><b>INV-0039 is overdue.</b> The buyer hasn't paid by the due date. Zamtel has been alerted. No further financing on this invoice.</span></div>
+        </div>
+      </div>
+      <div class="cap"><b>Service down / overdue.</b> Pending or Failed, never success. Overdue: no automatic debit or penalty.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== BUYER ============================== -->
+<section class="role" id="buyer">
+  <h2>Buyer (mobile app)</h2>
+  <p class="lead">Confirms delivery, commits to pay on the due date, and pays into Zamtel escrow. Partly built already in <code>mobile/lib/features/buyer/</code> on the <code>frontend</code> branch.</p>
+
+  <h3 class="flow">3 · Buyer confirms</h3>
+  <div class="strip">
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>10:10</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="t">Lusaka Demo Holdings</span><span class="sim">SIMULATION</span></div>
+        <div class="scr">
+          <div class="banner info"><i>🔔</i><span>Kafue Demo Supplies submitted invoice INV-2026-0042 for K116,000.</span></div>
+          <b>2 invoices need your decision</b>
+          <div class="card" style="padding:4px 12px">
+            <div class="inv"><div class="ic">🧾</div><div class="m"><b>INV-2026-0042</b><small>Kafue Demo Supplies · due 31 Jan</small></div><div class="r">K116,000<br><span class="chip c-warn">Waiting for you</span></div></div>
+            <div class="inv"><div class="ic">🧾</div><div class="m"><b>INV-2026-0050</b><small>Kabwe Demo Foods</small></div><div class="r">K34,800<br><span class="chip c-warn">Waiting for you</span></div></div>
+            <div class="inv"><div class="ic">🧾</div><div class="m"><b>INV-2026-0031</b><small>Kafue Demo Supplies</small></div><div class="r">K46,400<br><span class="chip c-ok">Committed to pay</span></div></div>
+          </div>
+        </div>
+        <div class="bottomnav"><div class="on"><i>⌂</i>Invoices</div><div><i>💳</i>Payments</div><div><i>💬</i>Assistant</div></div>
+      </div>
+      <div class="cap"><b>Buyer home.</b> Invoices sent to this buyer's TPIN, the ones needing action first.</div>
+    </div>
+
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>10:11</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="back">←</span><span class="t">Review invoice</span><span class="sim">SIMULATION</span></div>
+        <div class="scr">
+          <div class="card">
+            <div class="kv"><span>From</span><span>Kafue Demo Supplies Ltd</span></div>
+            <div class="kv"><span>Invoice · Mark ID</span><span>INV-0042 · MK-000123</span></div>
+            <div class="kv"><span>Issued</span><span>2 Dec 2026</span></div>
+            <div class="kv"><span>Due</span><span>31 Jan 2027</span></div>
+            <div class="hr"></div>
+            <div class="kv"><span>Net</span><span>K100,000.00</span></div>
+            <div class="kv"><span>VAT</span><span>K16,000.00</span></div>
+            <div class="kv b"><span>Total</span><span>K116,000.00</span></div>
+          </div>
+          <div class="push">
+            <div class="btn">Confirm delivery</div>
+            <div class="btn out">Ask a question</div>
+            <div class="btn red">Dispute</div>
+          </div>
+        </div>
+      </div>
+      <div class="cap"><b>Review.</b> Blocked if the signed-in buyer's TPIN isn't the invoice's buyer TPIN.</div>
+    </div>
+
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>10:12</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="back">←</span><span class="t">Review invoice</span><span class="sim">SIMULATION</span></div>
+        <div class="scr">
+          <div class="banner ok"><i>✔</i><span>Delivery confirmed by Chanda B., 10:12</span></div>
+          <div class="card"><div class="kv b"><span>Total</span><span>K116,000.00</span></div></div>
+        </div>
+        <div class="scrim"></div>
+        <div class="sheet">
+          <div class="grab"></div>
+          <b style="font-size:15px">Commit to pay?</b>
+          <p class="sub">You commit to pay <b>K116,000.00</b> to the Zamtel escrow account on <b>31 Jan 2027</b>. The supplier may be paid early by Zamtel based on this commitment.</p>
+          <div class="check"><b>✓</b>I am authorised to commit Lusaka Demo Holdings Plc</div>
+          <div class="btn">Commit to pay K116,000 on 31 Jan 2027</div>
+          <div class="btn out">Not yet</div>
+        </div>
+      </div>
+      <div class="cap"><b>Commitment.</b> Second step after delivery. Decision, name and time are recorded.</div>
+    </div>
+
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>10:14</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="back">←</span><span class="t">Dispute invoice</span><span class="sim">SIMULATION</span></div>
+        <div class="scr">
+          <p class="sub">The supplier is told immediately and financing is blocked.</p>
+          <div class="field"><label>Reason</label>Goods not delivered</div>
+          <div class="field" style="height:110px"><label>Details</label>Only 40 of 60 bags of cement arrived on 2 Dec.</div>
+          <div class="push"><div class="btn red" style="background:var(--bad);color:#fff;border:0">Submit dispute</div></div>
+        </div>
+      </div>
+      <div class="cap"><b>Dispute.</b> Invoice → <span class="chip c-bad">Disputed</span>, financing blocked.</div>
+    </div>
+  </div>
+
+  <h3 class="flow">7 · Pay on the due date</h3>
+  <div class="strip">
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>08:30</span><span>▮▮▮ ◔</span></div>
+        <div class="appbar"><span class="back">←</span><span class="t">Pay invoice</span><span class="sim">SIMULATION</span></div>
+        <div class="scr">
+          <span class="chip c-warn" style="align-self:flex-start">Due today</span>
+          <div class="card tint" style="text-align:center">
+            <p class="sub">INV-2026-0042 · Kafue Demo Supplies</p>
+            <div class="amt">K116,000.00</div>
+            <p class="sub">To: Zamtel escrow account</p>
+          </div>
+          <div class="field"><label>Pay from Zamtel Money</label>0955 987 654</div>
+          <p class="sub" style="font-size:11px">Zamtel holds your payment in escrow and releases the split to Zamtel and the supplier.</p>
+          <div class="push"><div class="btn">Pay K116,000.00</div></div>
+        </div>
+      </div>
+      <div class="cap"><b>Buyer pays.</b> Into Zamtel escrow, not to the supplier directly.</div>
+    </div>
+    <div class="shot">
+      <div class="phone">
+        <div class="status"><span>08:31</span><span>▮▮▮ ◔</span></div>
+        <div class="scr" style="justify-content:center;text-align:center">
+          <div style="font-size:48px">✅</div>
+          <p class="h">Payment received</p>
+          <p class="sub">K116,000.00 paid into Zamtel escrow.</p>
+          <div class="card" style="text-align:left;margin-top:10px">
+            <div class="kv"><span>Reference</span><span class="mono">ZM-COL-220913</span></div>
+            <div class="kv"><span>Time</span><span>31 Jan 2027, 08:31</span></div>
+          </div>
+          <div class="push"><div class="btn out">Done</div></div>
+        </div>
+      </div>
+      <div class="cap"><b>Receipt.</b> Zamtel's unique transaction reference prevents a second payout if the notice repeats.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== ZAMTEL ADMIN ============================== -->
+<section class="role" id="zamtel">
+  <h2>Zamtel-Admin (web dashboard)</h2>
+  <p class="lead">Zamtel is the lender and the escrow in the MVP. The Zamtel-Admin approves financing, watches escrow and payouts, releases held payouts and manages accounts. Accounts are seeded; no sign-up.</p>
+
+  <h3 class="flow">Payments dashboard</h3>
+  <div class="strip">
+    <div class="shot">
+      <div class="desk">
+        <div class="chrome"><i></i><i></i><i></i><span>smart-factor / zamtel-admin / dashboard</span></div>
+        <div class="dwrap">
+          <div class="side">
+            <div class="brand">Smart-Factor<small>Zamtel-Admin</small></div>
+            <div class="it on">Dashboard</div>
+            <div class="it">Lending queue <span class="n">3</span></div>
+            <div class="it">Escrow &amp; settlement</div>
+            <div class="it">Held payouts <span class="n">1</span></div>
+            <div class="it">Failed payments <span class="n">1</span></div>
+            <div class="it">Accounts</div>
+            <div class="it">Audit log</div>
+          </div>
+          <div class="dmain">
+            <div class="dhead"><span class="t">Payments dashboard</span><span class="sim">SIMULATION</span></div>
+            <div class="kpis">
+              <div class="kpi"><small>Advances outstanding</small><b>K412,800</b><em>7 financings</em></div>
+              <div class="kpi"><small>Interest earned</small><b>K6,240</b><em>2% flat per advance</em></div>
+              <div class="kpi"><small>Escrow balance</small><b>K0.00</b><em>All splits released</em></div>
+              <div class="kpi"><small>Needs action</small><b style="color:var(--bad)">5</b><em>queue · held · failed · overdue</em></div>
+            </div>
+            <div class="cols">
+              <div class="panel">
+                <h4>Recent financings</h4>
+                <table>
+                  <tr><th>Invoice</th><th>Supplier</th><th class="num">Advance</th><th>State</th></tr>
+                  <tr><td>INV-0042</td><td>Kafue Demo Supplies</td><td class="num">K80,000</td><td><span class="chip c-teal">Awaiting buyer payment</span></td></tr>
+                  <tr><td>INV-0045</td><td>Kafue Demo Supplies</td><td class="num">K40,000</td><td><span class="chip c-rev">Pending lender decision</span></td></tr>
+                  <tr><td>INV-0051</td><td>Ndola Demo Hardware</td><td class="num">K48,000</td><td><span class="chip c-hold">On hold</span></td></tr>
+                  <tr><td>INV-0039</td><td>Kitwe Demo Textiles</td><td class="num">K56,000</td><td><span class="chip c-warn">Overdue</span></td></tr>
+                  <tr><td>INV-0028</td><td>Kafue Demo Supplies</td><td class="num">K32,000</td><td><span class="chip c-ok">Settled</span></td></tr>
+                </table>
+              </div>
+              <div class="panel">
+                <h4>Act on these</h4>
+                <div class="banner warn"><i>⚠</i><span><b>Held payout</b> · Kafue Demo Supplies · K34,400 · wallet changed, supplier re-verified</span></div>
+                <div class="banner bad"><i>✖</i><span><b>Failed leg</b> · INV-0052 · supplier payout K18,200 · retry pending</span></div>
+                <div class="banner warn"><i>⏰</i><span><b>Overdue</b> · INV-0039 · Kitwe Demo Textiles · 4 days</span></div>
+                <div class="banner info"><i>Σ</i><span><b>Reconciliation</b> · all checks passed for 12 settled financings</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="cap" style="max-width:900px"><b>Dashboard.</b> Interest is Zamtel's only income; repayments of principal are not profit.</div>
+    </div>
+  </div>
+
+  <h3 class="flow">Lending queue · approve or reject</h3>
+  <div class="strip">
+    <div class="shot">
+      <div class="desk">
+        <div class="chrome"><i></i><i></i><i></i><span>smart-factor / zamtel-admin / lending / INV-0045</span></div>
+        <div class="dwrap">
+          <div class="side">
+            <div class="brand">Smart-Factor<small>Zamtel-Admin</small></div>
+            <div class="it">Dashboard</div>
+            <div class="it on">Lending queue <span class="n">3</span></div>
+            <div class="it">Escrow &amp; settlement</div>
+            <div class="it">Held payouts <span class="n">1</span></div>
+            <div class="it">Failed payments <span class="n">1</span></div>
+            <div class="it">Accounts</div>
+            <div class="it">Audit log</div>
+          </div>
+          <div class="dmain">
+            <div class="dhead"><span class="t">Financing request · INV-2026-0045</span><span class="chip c-rev">Pending lender decision</span><span class="sim">SIMULATION</span></div>
+            <div class="cols">
+              <div class="panel">
+                <h4>Invoice &amp; buyer commitment</h4>
+                <div class="kv"><span>Supplier</span><span>Kafue Demo Supplies Ltd · 1000000001 <span class="chip c-ok">Compliant</span></span></div>
+                <div class="kv"><span>Buyer</span><span>Copperbelt Demo Mining · 1000000003</span></div>
+                <div class="kv"><span>Mark ID</span><span>ZRA-MK-000131 <span class="chip c-info">Verified</span></span></div>
+                <div class="kv"><span>Buyer commitment</span><span>Committed · 3 Dec, 09:02 · M. Phiri</span></div>
+                <div class="kv"><span>Due</span><span>14 Feb 2027 · 73 days (max 90)</span></div>
+                <div class="hr"></div>
+                <div class="kv"><span>Invoice total</span><span>K58,000.00</span></div>
+                <div class="kv"><span>Fraud checks</span><span><span class="chip c-ok">No flags</span></span></div>
+              </div>
+              <div class="panel">
+                <h4>Terms (from rules engine)</h4>
+                <div class="kv"><span>Advance (80% of K50,000 net)</span><span>K40,000.00</span></div>
+                <div class="kv ind"><span>→ operating</span><span>K32,000.00</span></div>
+                <div class="kv ind"><span>→ VAT wallet</span><span>K8,000.00</span></div>
+                <div class="kv"><span>Interest (2% flat)</span><span>K800.00</span></div>
+                <div class="kv b"><span>Repayment from escrow</span><span>K40,800.00</span></div>
+                <div class="field" style="margin-top:6px"><label>Reason (required to reject)</label><span class="ph">Optional for approval</span></div>
+                <div style="display:flex;gap:8px;margin-top:auto"><div class="btn red" style="flex:1">Reject</div><div class="btn" style="flex:1">Approve</div></div>
+                <p class="sub" style="font-size:11px">Approval books the advance; disbursement is a separate step with its own reference.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="cap" style="max-width:900px"><b>Approve / reject.</b> Every decision is written to the audit log with the admin's name and reason.</div>
+    </div>
+  </div>
+
+  <h3 class="flow">Escrow &amp; settlement</h3>
+  <div class="strip">
+    <div class="shot">
+      <div class="desk" style="height:440px">
+        <div class="chrome"><i></i><i></i><i></i><span>smart-factor / zamtel-admin / escrow</span></div>
+        <div class="dwrap">
+          <div class="side">
+            <div class="brand">Smart-Factor<small>Zamtel-Admin</small></div>
+            <div class="it">Dashboard</div>
+            <div class="it">Lending queue <span class="n">3</span></div>
+            <div class="it on">Escrow &amp; settlement</div>
+            <div class="it">Held payouts <span class="n">1</span></div>
+            <div class="it">Failed payments <span class="n">1</span></div>
+            <div class="it">Accounts</div>
+          </div>
+          <div class="dmain">
+            <div class="dhead"><span class="t">Escrow · INV-2026-0042</span><span class="chip c-ok">Settled</span><span class="sim">SIMULATION</span></div>
+            <table>
+              <tr><th>Leg</th><th>Reference</th><th>Destination</th><th class="num">Amount</th><th>Status</th></tr>
+              <tr><td>Collection</td><td class="mono">ZM-COL-220913</td><td>Escrow ← Lusaka Demo Holdings</td><td class="num">K116,000.00</td><td><span class="chip c-ok">Received</span></td></tr>
+              <tr><td>Repayment</td><td class="mono">ZM-PAY-220914</td><td>Zamtel lending</td><td class="num">K81,600.00</td><td><span class="chip c-ok">Confirmed</span></td></tr>
+              <tr><td>Supplier payout</td><td class="mono">ZM-PAY-220915</td><td>Kafue Demo Supplies · operating</td><td class="num">K34,400.00</td><td><span class="chip c-ok">Confirmed</span></td></tr>
+              <tr><td>Duplicate notice</td><td class="mono">ZM-COL-220913</td><td>—</td><td class="num">K116,000.00</td><td><span class="chip c-grey">Ignored (already processed)</span></td></tr>
+            </table>
+            <div class="panel">
+              <h4>Reconciliation checks</h4>
+              <div class="kv"><span>Operating + VAT wallet = advance</span><span>K64,000 + K16,000 = K80,000 ✓</span></div>
+              <div class="kv"><span>Advance + interest = repayment</span><span>K80,000 + K1,600 = K81,600 ✓</span></div>
+              <div class="kv"><span>Payout legs = buyer payment</span><span>K81,600 + K34,400 = K116,000 ✓</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="cap" style="max-width:900px"><b>Escrow.</b> Each payout is a separate leg. The repeated notice with the same reference is shown as ignored, not paid twice.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== ZRA ADMIN ============================== -->
+<section class="role" id="zra">
+  <h2>ZRA-Admin (web dashboard)</h2>
+  <p class="lead">Oversight: TPIN and compliance reviews, VAT allocation vs VAT paid, credit-note and risk reviews, and the hash-chained audit log.</p>
+
+  <h3 class="flow">TPINs &amp; compliance</h3>
+  <div class="strip">
+    <div class="shot">
+      <div class="desk" style="height:420px">
+        <div class="chrome"><i></i><i></i><i></i><span>smart-factor / zra-admin / compliance</span></div>
+        <div class="dwrap">
+          <div class="side">
+            <div class="brand">Smart-Factor<small>ZRA-Admin</small></div>
+            <div class="it">Overview</div>
+            <div class="it on">TPINs &amp; compliance <span class="n">2</span></div>
+            <div class="it">VAT oversight</div>
+            <div class="it">Reviews <span class="n">2</span></div>
+            <div class="it">Audit log</div>
+          </div>
+          <div class="dmain">
+            <div class="dhead"><span class="t">TPINs &amp; supplier compliance</span><span class="sim">SIMULATION</span></div>
+            <table>
+              <tr><th>Supplier</th><th>TPIN</th><th>Signed up</th><th>Account</th><th>Compliance</th><th></th></tr>
+              <tr><td>Mansa Demo Agro</td><td>1000000014</td><td>3 Dec</td><td><span class="chip c-warn">Pending review</span></td><td><span class="chip c-grey">Unknown</span></td><td><span class="btn sm out">Reject</span> <span class="btn sm">Confirm</span></td></tr>
+              <tr><td>Solwezi Demo Logistics</td><td>1000000017</td><td>2 Dec</td><td><span class="chip c-warn">Pending review</span></td><td><span class="chip c-bad">Non-compliant</span></td><td><span class="btn sm out">Reject</span> <span class="btn sm">Confirm</span></td></tr>
+              <tr><td>Kafue Demo Supplies Ltd</td><td>1000000001</td><td>1 Dec</td><td><span class="chip c-ok">Verified</span></td><td><span class="chip c-ok">Compliant</span></td><td><span class="btn sm out">Change</span></td></tr>
+              <tr><td>Kitwe Demo Textiles</td><td>1000000009</td><td>28 Nov</td><td><span class="chip c-ok">Verified</span></td><td><span class="chip c-ok">Compliant</span></td><td><span class="btn sm out">Change</span></td></tr>
+            </table>
+            <p class="sub">A non-compliant supplier can't request new financing. Every change is logged.</p>
+          </div>
+        </div>
+      </div>
+      <div class="cap" style="max-width:900px"><b>Compliance.</b> Resolves the "Pending review" accounts from sign-up.</div>
+    </div>
+  </div>
+
+  <h3 class="flow">VAT oversight</h3>
+  <div class="strip">
+    <div class="shot">
+      <div class="desk" style="height:400px">
+        <div class="chrome"><i></i><i></i><i></i><span>smart-factor / zra-admin / vat</span></div>
+        <div class="dwrap">
+          <div class="side">
+            <div class="brand">Smart-Factor<small>ZRA-Admin</small></div>
+            <div class="it">Overview</div>
+            <div class="it">TPINs &amp; compliance <span class="n">2</span></div>
+            <div class="it on">VAT oversight</div>
+            <div class="it">Reviews <span class="n">2</span></div>
+            <div class="it">Audit log</div>
+          </div>
+          <div class="dmain">
+            <div class="dhead"><span class="t">VAT allocated vs VAT paid · Dec 2026 period</span><span class="sim">SIMULATION</span></div>
+            <div class="kpis">
+              <div class="kpi"><small>VAT allocated</small><b>K82,560</b><em>in restricted wallets</em></div>
+              <div class="kpi"><small>VAT paid (simulated)</small><b>K51,200</b><em>through returns</em></div>
+              <div class="kpi"><small>Suppliers not yet paid</small><b>3</b><em>deadline 18 Jan</em></div>
+              <div class="kpi"><small>Release requests</small><b>1</b><em>unused allocation</em></div>
+            </div>
+            <table>
+              <tr><th>Supplier</th><th class="num">Allocated</th><th class="num">Paid</th><th>Return</th></tr>
+              <tr><td>Kafue Demo Supplies Ltd</td><td class="num">K24,000</td><td class="num">K19,400</td><td><span class="chip c-ok">Filed</span></td></tr>
+              <tr><td>Kitwe Demo Textiles</td><td class="num">K11,200</td><td class="num">K0</td><td><span class="chip c-warn">Not filed</span></td></tr>
+            </table>
+            <p class="sub">Allocation is not liability: the amount owed comes from each supplier's VAT return.</p>
+          </div>
+        </div>
+      </div>
+      <div class="cap" style="max-width:900px"><b>VAT.</b> Allocation, liability and payment kept separate, as in flows.md §6.</div>
+    </div>
+  </div>
+
+  <h3 class="flow">Credit-note review &amp; audit log</h3>
+  <div class="strip">
+    <div class="shot">
+      <div class="desk">
+        <div class="chrome"><i></i><i></i><i></i><span>smart-factor / zra-admin / reviews / INV-0051</span></div>
+        <div class="dwrap">
+          <div class="side">
+            <div class="brand">Smart-Factor<small>ZRA-Admin</small></div>
+            <div class="it">Overview</div>
+            <div class="it">TPINs &amp; compliance <span class="n">2</span></div>
+            <div class="it">VAT oversight</div>
+            <div class="it on">Reviews <span class="n">2</span></div>
+            <div class="it">Audit log</div>
+          </div>
+          <div class="dmain">
+            <div class="dhead"><span class="t">Credit note after financing · INV-2026-0051</span><span class="chip c-rev">Under review</span><span class="sim">SIMULATION</span></div>
+            <div class="cols">
+              <div class="panel">
+                <h4>What happened</h4>
+                <div class="kv"><span>Supplier</span><span>Ndola Demo Hardware</span></div>
+                <div class="kv"><span>Credit note</span><span>CN-0007 · reason 02 wrong price</span></div>
+                <div class="kv"><span>Original invoice</span><span>K69,600.00</span></div>
+                <div class="kv"><span>Credit note</span><span>−K11,600.00</span></div>
+                <div class="kv b"><span>Outstanding now</span><span>K58,000.00</span></div>
+                <div class="kv"><span>Advance above new 80%</span><span>K8,000.00</span></div>
+                <div class="kv"><span>VAT allocation no longer needed</span><span>K1,600.00</span></div>
+                <div class="field" style="margin-top:6px;height:60px"><label>Resolution</label><span class="ph">Record the agreed adjustment…</span></div>
+                <div style="display:flex;gap:8px"><div class="btn out" style="flex:1">Escalate to Zamtel</div><div class="btn" style="flex:1">Record resolution</div></div>
+              </div>
+              <div class="panel">
+                <h4>Audit log (hash-chained)</h4>
+                <table>
+                  <tr><th>#</th><th>Event</th><th>Actor</th><th>Hash</th></tr>
+                  <tr><td>418</td><td>advance_paid</td><td>system</td><td class="mono">9f3a…c21</td></tr>
+                  <tr><td>431</td><td>credit_note_detected</td><td>system</td><td class="mono">1b7e…08d</td></tr>
+                  <tr><td>432</td><td>flag_raised</td><td>system</td><td class="mono">c40d…a77</td></tr>
+                  <tr><td>433</td><td>review_opened</td><td>zra-admin.b</td><td class="mono">e912…5f0</td></tr>
+                </table>
+                <div class="banner ok"><i>🔗</i><span>Chain intact: every hash matches the previous event.</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="cap" style="max-width:900px"><b>Review.</b> The rules engine reports the numbers; recovery follows Zamtel's agreed rules, never an automatic reversal.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== STATES ============================== -->
+<section class="role" id="states">
+  <h2>States &amp; shared components</h2>
+  <p class="lead">One list of financing states, used by every screen (from <code>rules-engine/src/lifecycle.js</code>). Build these as one shared <code>StatusChip</code> widget so no screen invents its own.</p>
+
+  <h3 class="flow">Main path</h3>
+  <div class="legend">
+    <div><span class="chip c-ok">Eligible</span>Rules engine says the invoice can be financed.</div>
+    <div><span class="chip c-info">Requested</span>Supplier accepted the offer.</div>
+    <div><span class="chip c-rev">Pending lender decision</span>In the Zamtel-Admin's lending queue.</div>
+    <div><span class="chip c-info">Approved</span>Advance booked. Not paid yet.</div>
+    <div><span class="chip c-teal">Advance disbursed</span>K64,000 + K16,000 paid, each with a reference.</div>
+    <div><span class="chip c-teal">Awaiting buyer payment</span>Until the due date.</div>
+    <div><span class="chip c-info">Payment received</span>Buyer's K116,000 is in Zamtel escrow.</div>
+    <div><span class="chip c-info">Settlement processing</span>Payout legs in progress.</div>
+    <div><span class="chip c-ok">Settled</span>Every leg confirmed and reconciliation passed.</div>
+  </div>
+
+  <h3 class="flow">Exceptions</h3>
+  <div class="legend">
+    <div><span class="chip c-bad">Rejected</span>Zamtel-Admin said no. Show the reason.</div>
+    <div><span class="chip c-bad">Failed</span>Zamtel service down or error. Never show success.</div>
+    <div><span class="chip c-warn">Overdue</span>Due date passed without full payment.</div>
+    <div><span class="chip c-hold">On hold</span>Credit note found, or payout wallet changed.</div>
+    <div><span class="chip c-rev">Under review</span>A ZRA-Admin or Zamtel-Admin is deciding.</div>
+    <div><span class="chip c-bad">Disputed</span>Invoice-level: buyer disputed, financing blocked.</div>
+  </div>
+
+  <h3 class="flow">Shared components</h3>
+  <div class="legend">
+    <div><span class="sim">SIMULATION</span>Required on every screen that uses mock ZRA, Zamtel or lender data (BR-12). Move <code>SimulationBadge</code> to <code>core/widgets/</code>.</div>
+    <div><span class="chip c-grey">formatKwacha("116000.00")</span>→ K116,000.00. Formatting only. Screens never do arithmetic on amounts.</div>
+    <div><span class="chip c-grey">Banner</span>ok · info · warn · bad · hold. Every error or exception gets a plain-language reason.</div>
+    <div><span class="chip c-grey">WalletCard</span>Operating (teal) and restricted VAT (slate + 🔒) always visually separate.</div>
+  </div>
+
+  <div class="note" style="margin-top:28px">
+    <b>Theme.</b> Material 3, seed colour teal (matches <code>ThemeData(colorSchemeSeed: Colors.teal)</code> in <code>main.dart</code>). Supplier and Buyer are the mobile app; the two admin roles are shown as web dashboards but can be the same Flutter app at a wider layout.<br>
+    <b>Source.</b> All flows, amounts and states from <code>docs/flows.md</code> on <code>docs/branches-and-flows</code> (latest). Proposal: flows still need the team leader's approval.
+  </div>
+</section>
+
+</main>
+
+<script>
+  const tabs = document.querySelectorAll('#tabs a');
+  function show(id) {
+    tabs.forEach(a => a.classList.toggle('on', a.dataset.t === id));
+    document.querySelectorAll('section.role').forEach(s => s.classList.toggle('on', s.id === id));
+    window.scrollTo(0, 0);
+  }
+  tabs.forEach(a => a.addEventListener('click', e => { e.preventDefault(); show(a.dataset.t); history.replaceState(null, '', '#' + a.dataset.t); }));
+  const h = location.hash.slice(1);
+  if (h && document.getElementById(h)) show(h);
+</script>
+</body>
+</html>

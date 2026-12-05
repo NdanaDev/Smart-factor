@@ -1,0 +1,7 @@
+# Keep the image small and free of secrets.
+**/node_modules
+**/.env
+**/.env.*
+.git
+mobile
+docs

@@ -1,0 +1,13 @@
+{
+  "name": "smart-factor-buyer-verification",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Buyer and invoice verification for the Smart-Factor prototype (module 2)",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}
