@@ -194,7 +194,7 @@ describe('notifications (PostgreSQL)', { skip: url ? false : 'set TEST_DATABASE_
   describe('VAT reminder', () => {
     const day = (dd) => `${new Date().toISOString().slice(0, 7)}-${dd}`;
 
-    test('only on the 15th, to suppliers with VAT available, once a month', async () => {
+    test('from the 15th, to suppliers with VAT available, once a month', async () => {
       const job = services.jobs.vatReminder;
       assert.deepEqual((await job.run({ asOf: day('14') })).reminded, []);
       const first = await job.run({ asOf: day('15') });
@@ -205,6 +205,15 @@ describe('notifications (PostgreSQL)', { skip: url ? false : 'set TEST_DATABASE_
       assert.deepEqual([n.kind, n.title, n.read], ['vat_reminder', 'Pay your VAT before the 18th', false]);
       assert.match(n.body, /^K16,000\.00 is set aside in your VAT wallet/);
       assert.deepEqual(await kinds(as.ndola), []);   // no VAT wallet
+    });
+  });
+
+  describe('VAT reminder after a missed 15th', () => {
+    test('a run on the 16th still reminds (once for that month); after the 17th it does not', async () => {
+      const job = services.jobs.vatReminder;
+      assert.deepEqual((await job.run({ asOf: '2020-03-18' })).reminded, []);   // too late: the deadline is the 18th
+      assert.deepEqual((await job.run({ asOf: '2020-03-16' })).reminded, ['Kafue Demo Supplies Ltd']);
+      assert.deepEqual((await job.run({ asOf: '2020-03-17' })).reminded, []);   // already reminded
     });
   });
 
