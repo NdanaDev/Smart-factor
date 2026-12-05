@@ -363,8 +363,12 @@ class _Composer extends StatelessWidget {
                 maxLength: 500,
                 minLines: 1,
                 maxLines: 4,
+                // A plain text keyboard: Enter sends. (A multi-line one would add a new line.)
+                // Long questions still wrap, up to four lines.
+                keyboardType: TextInputType.text,
                 textInputAction: TextInputAction.send,
-                onSubmitted: (_) => onSend(),
+                // onEditingComplete (not onSubmitted) keeps the keyboard open for the next question.
+                onEditingComplete: onSend,
                 decoration: const InputDecoration(
                   hintText: 'Ask a question',
                   counterText: '',

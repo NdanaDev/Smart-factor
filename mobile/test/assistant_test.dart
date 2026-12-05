@@ -80,6 +80,19 @@ void main() {
     expect(opened, ['financing']);
   });
 
+  testWidgets('Enter on the keyboard sends the question and keeps the keyboard open', (tester) async {
+    final service = MockAssistantService();
+    await tester.pumpWidget(_app(AssistantChat(service: service, suggestions: const [])));
+    await tester.enterText(find.byKey(const Key('assistant-input')), 'Can I get financing?');
+    expect(tester.widget<TextField>(find.byKey(const Key('assistant-input'))).keyboardType, TextInputType.text);
+    await tester.testTextInput.receiveAction(TextInputAction.send);
+    await tester.pumpAndSettle();
+    expect(service.asked, ['Can I get financing?']);
+    expect(tester.widget<TextField>(find.byKey(const Key('assistant-input'))).controller!.text, isEmpty);
+    // The box keeps the keyboard, ready for the next question.
+    expect(tester.testTextInput.isVisible, isTrue);
+  });
+
   testWidgets('asked to act, it says no and who can help', (tester) async {
     await tester.pumpWidget(_app(AssistantChat(service: MockAssistantService(), suggestions: const [])));
     await _ask(tester, 'Pay my VAT now');
